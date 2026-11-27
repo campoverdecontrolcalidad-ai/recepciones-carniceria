@@ -61,6 +61,12 @@ tr.bad td{background:#fff5f5}.rc.bad{background:#fff5f5;border-color:#f3c9c7}tex
 .kpi.nf{cursor:default}.alr{background:#fdecea;border:1px solid #f2b8b5;border-left:5px solid #d9423e;color:#7d1d1a;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:600;margin-top:12px;display:grid;gap:4px}
 .fts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}@media(max-width:700px){.fts{grid-template-columns:1fr}}body.mob .fts{grid-template-columns:1fr}.ftb{border:1px solid var(--ln);border-radius:12px;padding:10px;display:grid;gap:6px;align-content:start;background:#fbfdfb}.ftb b{font-size:13px}.ftb img{width:100%;max-height:150px;object-fit:cover;border-radius:8px}.ftb input[type=file]{padding:8px;font-size:13px}.chk{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600;margin:0}.chk input{width:auto}.ban{border-radius:14px;padding:14px 16px;font-weight:600}.ban.bj{background:#fdf6d8;border:1px solid #ecd27a;color:#6b5410}.ban.bm{background:#fde8e7;border:1px solid #f2b8b5;color:#8a2421}.ban.bx{background:#eef1ef;border:1px solid #cfd9d2;color:#3d4a42}
 .wka td,.wka th{text-align:center}.wka td:first-child,.wka th:first-child{text-align:left}.ds2{grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)}@media(max-width:900px){.ds2{grid-template-columns:minmax(0,1fr)}}
+.ing{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:14px;margin-top:12px}
+.ing .pn{border:1px solid #dfe8e1;border-radius:12px;padding:12px 12px 8px;min-width:0}
+.ing h3{margin:0;font-size:15px}.ing .dd{font-size:12.5px;color:var(--mu);margin:2px 0 6px}.ing .dd b{color:#1a2b20}
+.ing svg{display:block;width:100%;height:auto;overflow:visible}.ing .ax{fill:#5d6f63;font-size:11px}.ing .vt{fill:#1a2b20;font-size:12px;font-weight:700}.ing .vi{font-size:11px;font-weight:700}
+.ing .hd:hover .bg{fill:#f3f7f4}.ingl{display:flex;gap:6px 14px;flex-wrap:wrap;margin:10px 0 0;font-size:13px}.ingl span{display:inline-flex;align-items:center;gap:6px}.ingl i{width:12px;height:12px;border-radius:3px;display:inline-block}
+#itt{position:fixed;pointer-events:none;background:#1a2b20;color:#fff;font-size:12.5px;padding:8px 10px;border-radius:8px;opacity:0;transition:opacity .1s;z-index:50;max-width:260px}#itt div{display:flex;align-items:center;gap:6px}#itt i{width:9px;height:9px;border-radius:2px;flex:none}
 </style></head>
 <body><div id="app"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -292,6 +298,7 @@ function viewCal(){const l=filt(),s=stats(l),f1=v=>n1(v)+'%',N=l.length,pc=v=>n1
  <div class="grid ds"><div class="card"><h2>Distribución de temperaturas</h2><div class="sn">${sn}</div><div class="fx">${donut(s.c)}<div>${[['ok','Conforme','--ok'],['dev','Desviación','--dv'],['nc','No conforme','--nc']].map(([k,n,c])=>`<div class="leg"><span><span class="dot" style="background:var(${c})"></span>${n}</span><b>${s.c[k]} · ${f1(s.p(k))}</b></div>`).join('')}</div></div></div>
  <div class="card"><h2>Cantidad y kg por producto</h2><div class="sn">${sn}</div>${ptab(s)}</div></div>
  
+ ${ingDia()}
  <div class="card" id="reg"><h2>Registros del período <small style="color:var(--mu);font-weight:400">${kf?lt.length+' de '+N:N+' en total'}</small></h2>${kf&&KF[kf]?`<div class="row" style="align-items:center;margin:-4px 0 12px"><span class="tag ${KF[kf][1]}" style="flex:none">Filtro: ${KF[kf][0]}</span><button type="button" class="btn o s" id="kx" style="flex:none">✕ Quitar filtro</button></div>`:'<div class="hint" style="margin:-8px 0 12px">Tocá un indicador de arriba para ver solo esos registros.</div>'}${rows(lt,1,1)}</div>${sto()}</main>`}
 
 const fcard=(h,extra='')=>`<div class="card"><div class="row"><div><label>Fecha de inicio</label><input type="date" id="fi" value="${flt.from}"></div><div><label>Fecha de fin</label><input type="date" id="fe" value="${flt.to}"></div>
@@ -306,7 +313,7 @@ function bindFilt(){const set=(a,b)=>{flt.from=a;flt.to=b;render()};
  $('#fs').onchange=e=>{flt.suc=e.target.value;render()};
  $('#pw').onclick=()=>set(wk(today()),today());$('#pm').onclick=()=>set(today().slice(0,8)+'01',today());$('#pp').onclick=()=>{const d=new Date(),a=new Date(d.getFullYear(),d.getMonth()-1,1),b=new Date(d.getFullYear(),d.getMonth(),0);set(a.toLocaleDateString('en-CA'),b.toLocaleDateString('en-CA'))};$('#pc').onclick=()=>set('','');
  $('#xl').onclick=()=>excel(filt(),flt.suc,flt.from,flt.to)}
-function bindCal(){bindFilt();bindOrd();
+function bindCal(){bindFilt();bindOrd();bindIng();
 
  bindEd();if(editId)bindForm();
  document.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>{const id=b.dataset.dl,r=all().find(x=>x.id===id);if(!r)return;
@@ -315,6 +322,39 @@ function bindCal(){bindFilt();bindOrd();
  document.querySelectorAll('[data-kf]').forEach(c=>c.onclick=c.onkeydown=e=>{if(e.type==='keydown'&&e.key!=='Enter')return;const k=c.dataset.kf;kf=kf===k?'':k;render();const t=$('#reg');if(kf&&t)t.scrollIntoView({behavior:'smooth',block:'start'})});
  if($('#kx'))$('#kx').onclick=()=>{kf='';render()}}
 
+// ---- v3.6 Ingresos por día de la semana (Calidad · Carnicería): unidades por sucursal, día y producto ----
+const PING=['Media Res','Parrillero','Cuarto','Paleta','Bife','Asado','Otros'],PCOL=['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#6a4ce2','#9aa59e'],DSEM=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],DSEML=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+let ingP=1,ingW=0;
+const lunesDe=f=>addDs(f,-((dowF(f)+6)%7)),grpP=p=>{const x=pname(p);return PING.includes(x)?x:'Otros'},dI=f=>(dowF(f)+6)%7;
+function ingDia(){const L0=lunesDe(today()),ini=ingP===1?addDs(L0,7*ingW):addDs(L0,-7*(ingP-1)),fin=addDs(ini,7*ingP-1);
+ const l=all().filter(r=>(!flt.suc||r.sucursal===flt.suc)&&(!fpc||pname(r.producto)===fpc)&&r.f_recepcion>=ini&&r.f_recepcion<=fin),sucs=flt.suc?[flt.suc]:SUCS;
+ const cnt=x=>PING.map(g=>[g,x.filter(r=>grpP(r.producto)===g)]).filter(([,v])=>v.length);
+ const max=Math.max(1,...sucs.flatMap(su=>DSEM.map((_,d)=>l.filter(r=>r.sucursal===su&&dI(r.f_recepcion)===d).length)));
+ const W=440,H=220,pl=6,pb=22,top=20,bw=(W-pl*2)/7,tx=g=>g==='Media Res'||g==='Asado'?'#fff':'#1a2b20',col=g=>PCOL[PING.indexOf(g)];
+ const pan=su=>{const ls=l.filter(r=>r.sucursal===su),sem=d=>new Set(ls.filter(r=>dI(r.f_recepcion)===d).map(r=>lunesDe(r.f_recepcion))).size,hab=DSEM.filter((_,d)=>sem(d)>=Math.max(1,ingP*.6)).map(x=>x.toLowerCase());
+  return `<div class="pn"><h3>${esc(su)}</h3><div class="dd">${ingP===1?'Días con ingreso':'Días habituales'}: <b>${hab.join(' · ')||'—'}</b> · ${ls.length} unidad${ls.length===1?'':'es'}</div>
+  <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(su)}: unidades por día y producto"><line x1="${pl}" x2="${W-pl}" y1="${H-pb}" y2="${H-pb}" stroke="#dfe8e1"/>
+  ${DSEM.map((dn,d)=>{const x=ls.filter(r=>dI(r.f_recepcion)===d),dt=cnt(x),bx=pl+d*bw+bw*.15,w=bw*.7;let y=H-pb,sg='';
+   dt.forEach(([g,v],i)=>{const n=v.length,h=n/max*(H-pb-top),last=i===dt.length-1;y-=h;const hh=Math.max(0,h-(last?0:2)),c=col(g),r4=Math.min(4,hh,w/2);
+    sg+=(last?`<path d="M${bx},${y+hh} V${y+r4} Q${bx},${y} ${bx+r4},${y} H${bx+w-r4} Q${bx+w},${y} ${bx+w},${y+r4} V${y+hh} Z" fill="${c}"/>`:`<rect x="${bx}" y="${y+2}" width="${w}" height="${hh}" fill="${c}"/>`)+(hh>=15?`<text class="vi" x="${bx+w/2}" y="${y+(last?0:2)+hh/2+4}" text-anchor="middle" fill="${tx(g)}">${n}</text>`:'')});
+   const tip=`<b>${esc(su)} · ${DSEML[d]}</b> (${x.length} u.)`+(dt.length?dt.map(([g,v])=>`<div><i style="background:${col(g)}"></i>${v.length} × ${g==='Otros'?esc([...new Set(v.map(r=>pname(r.producto)))].join(', ')):g}</div>`).join(''):'<div>Sin ingresos</div>')+(ingP>1?`<div style="opacity:.75">Ingresó ${sem(d)} de ${ingP} semanas</div>`:'');
+   return `<g class="hd" data-it="${esc(tip)}"><rect class="bg" x="${pl+d*bw}" y="0" width="${bw}" height="${H-pb}" fill="transparent" rx="4"/>${sg}${x.length?`<text class="vt" x="${bx+w/2}" y="${y-5}" text-anchor="middle">${x.length}</text>`:''}<text class="ax" x="${pl+d*bw+bw/2}" y="${H-5}" text-anchor="middle">${dn}</text></g>`}).join('')}</svg></div>`};
+ const lab=ingP===1?`Lunes ${fd(ini).slice(0,5)} al domingo ${fd(fin).slice(0,5)}`:`Del lunes ${fd(ini).slice(0,5)} al domingo ${fd(fin).slice(0,5)}`;
+ return `<div class="card"><h2>📅 Qué ingresa cada día · por sucursal</h2><div class="sn">${(flt.suc?'Sucursal '+esc(flt.suc):'Todas las sucursales')+(fpc?' · '+esc(fpc):'')}</div>
+ <div class="hint" style="margin:-4px 0 10px">Unidades recibidas por día de la semana (lunes a domingo). Cada color es un producto, con sus unidades adentro; arriba, el total del día. Tocá o pasá el mouse por una barra para ver el detalle. Usa su propio período; respeta los filtros de sucursal y producto.</div>
+ <div class="row" style="align-items:flex-end"><div style="flex:none"><label>Período</label><select id="ingP"><option value="1" ${ingP===1?'selected':''}>Una semana</option><option value="4" ${ingP===4?'selected':''}>Últimas 4 semanas</option><option value="8" ${ingP===8?'selected':''}>Últimas 8 semanas</option></select></div>
+ <div style="flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap">${ingP===1?'<button type="button" class="btn o s" id="ingA" aria-label="Semana anterior">◀</button>':''}<b>${lab}</b>${ingP===1?`<button type="button" class="btn o s" id="ingS" aria-label="Semana siguiente" ${ingW>=0?'disabled':''}>▶</button>`:''}</div></div>
+ <div class="ingl">${PING.map((g,i)=>`<span><i style="background:${PCOL[i]}"></i>${g}</span>`).join('')}</div>
+ <div class="ing">${sucs.map(pan).join('')}</div></div>`}
+function bindIng(){if($('#ingP'))$('#ingP').onchange=e=>{ingP=+e.target.value;ingW=0;render()};if($('#ingA'))$('#ingA').onclick=()=>{ingW--;render()};if($('#ingS'))$('#ingS').onclick=()=>{if(ingW<0){ingW++;render()}};
+ let t=$('#itt');if(!t){t=document.createElement('div');t.id='itt';t.setAttribute('role','tooltip');document.body.appendChild(t)}
+ const sh=(e,h)=>{t.innerHTML=h;t.style.opacity=1;t.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';t.style.top=(e.clientY+14)+'px'},hd=()=>t.style.opacity=0;
+ document.querySelectorAll('.ing .hd').forEach(g=>{g.onmousemove=e=>sh(e,g.dataset.it);g.onmouseleave=hd;g.onclick=e=>sh(e,g.dataset.it)});document.addEventListener('scroll',hd,{passive:true,once:true})}
+// Excel: hoja "Ingresos por día" (sucursal × fecha × producto, en unidades) con lo filtrado
+function excelIng(wb,l){const m={};l.forEach(r=>{const p=pname(r.producto),k=r.f_recepcion+'|'+r.sucursal+'|'+p;(m[k]??={f:r.f_recepcion,s:r.sucursal,p,n:0}).n++});
+ const v=Object.values(m).sort((a,b)=>a.f.localeCompare(b.f)||a.s.localeCompare(b.s)||(PING.indexOf(grpP(a.p))-PING.indexOf(grpP(b.p))));
+ const ws=XLSX.utils.aoa_to_sheet([['INGRESOS POR DÍA · CARNICERÍA (unidades)'],[],['Semana (lunes a domingo)','Sucursal','Día','Fecha','Producto','Unidades'],...v.map(x=>{const L=lunesDe(x.f);return[fd(L)+' al '+fd(addDs(L,6)),x.s,DSEML[dI(x.f)],fd(x.f),x.p,x.n]})]);
+ ws['!cols']=[26,16,12,12,22,10].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,'Ingresos por día')}
 function excel(l,suc,from,to){if(typeof XLSX==='undefined'){alert('Para descargar el Excel hace falta conexión la primera vez (se guarda para usarlo después sin señal).');return}const s=stats(l),mes=from?fd(from)+' al '+fd(to||today()):'Todos los períodos';
  const H=['Producto','Fecha de recepción','Fecha de elaboración','Temperatura (°C) ideal ≤ 7°C','Clasificación','Tipificación (L/N°)','Peso (Kg)','Peso real (Kg)','Dif. peso (%)','Días faena','Desvío T','DP > 3%','Sucursal','Responsable','Foto (link)','Modificaciones','Proveedor','Foto externa','Foto interna','Foto remito','Observaciones'];
  const E=(n)=>Array(n).fill('');const top=[['CAMPO VERDE',...E(8),'CONTROL DE RECEPCIÓN DE CARNICERÍA',...E(3),'CAR – 0003',''],[...E(14)],[...E(14)]];
@@ -326,7 +366,7 @@ function excel(l,suc,from,to){if(typeof XLSX==='undefined'){alert('Para descarga
  const f1=v=>+v.toFixed(1),R=[['RESUMEN · '+mes],['Sucursal',suc||'Todas'],[],['Indicador','Valor','Meta'],['Temperatura promedio (°C)',f1(s.avg),'≤ 7'],['% de entregas con T conforme (≤ 7 °C)',f1(s.p('ok')),'≥ 60'],['% de entregas con T en desviación (7 a 10 °C)',f1(s.p('dev')),'≤ 35'],['% de entregas con T no conforme (> 10 °C)',f1(s.p('nc')),'≤ 5'],['% de entregas con desvío de peso > 3%',f1(s.dp/(l.length||1)*100),'0'],['% de entregas con más de 4 días desde faena',f1(s.d4/(l.length||1)*100),'0'],['Total de recepciones',l.length,''],[],
   ['Producto','Cantidad','Kg remito','Kg real','Dif. % (ideal ±3 %)'],...Object.entries(s.prod).map(([k,o])=>[k,o.n,f1(o.rem),f1(o.real),o.rem?f1((o.real-o.rem)/o.rem*100):0]),[],['Período ('+(flt.grp==='sem'?'semanal':'mensual')+')','Producto','Cantidad','Kg remito','Kg real'],...s.per.map(o=>[o.k,o.prod,o.n,f1(o.rem),f1(o.real)])];
  const w2=XLSX.utils.aoa_to_sheet(R);w2['!cols']=[46,16,14,14,14].map(w=>({wch:w}));
- const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Registros');XLSX.utils.book_append_sheet(wb,w2,'Resumen');excelE(wb,filtE(),suc,mes);excelA(wb,suc,mes);
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Registros');XLSX.utils.book_append_sheet(wb,w2,'Resumen');excelIng(wb,l);excelE(wb,filtE(),suc,mes);excelA(wb,suc,mes);
  XLSX.writeFile(wb,`CAR-0003_${(suc||'Todas').replace(/\s/g,'')}_${today()}.xlsx`)}
 // ---------- Envasados al vacío ----------
 const PRODE=['03549 - SWIFT COLITA CUADRIL ENVASADA','03553 - SWIFT ENTRAÑA ENVASADA','03560 - SWIFT VACIO ENVASADO X PIEZA'],PRODE_B=[...PRODE];
