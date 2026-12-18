@@ -132,10 +132,29 @@
     document.getElementById('out').onclick = () => { ['u', 'r', 'sec'].forEach(k => SSt.removeItem(k)); user = null; sec = 'c'; render() };
     bv();
   }
+  // ---------- Pesos reales por unidad: salen de las recepciones guardadas en la base (todas las sucursales)
+  // Producto de la recepción -> compra del pedido. El codillo (Paleta + otro corte) y las cajas envasadas
+  // siguen con los valores fijos hasta definir cómo se calculan.
+  const RMAP = { 'Media Res': 'mr', 'Parrillero': 'par', 'Cuarto': 'cua', 'Bife': 'cos', 'Asado': 'aev' };
+  const RDAYS = 60;
+  async function recepStats() {
+    if (!ON) return null;
+    const since = new Date(Date.now() - RDAYS * 864e5).toISOString().slice(0, 10);
+    const rows = await api(`recepciones?select=producto,peso_remito,peso_real,f_recepcion&f_recepcion=gte.${since}&limit=5000`);
+    const g = {};
+    rows.forEach(r => { const id = RMAP[r.producto], real = +r.peso_real, rem = +r.peso_remito; if (!id || !(real > 0)) return;
+      (g[id] = g[id] || []).push({ real, rem, d: r.f_recepcion }) });
+    const out = {}; let d0 = null, d1 = null;
+    for (const id in g) { const L = g[id], R = L.map(x => x.real), M = L.filter(x => x.rem > 0).map(x => (x.rem - x.real) / x.real * 100);
+      L.forEach(x => { if (x.d) { if (!d0 || x.d < d0) d0 = x.d; if (!d1 || x.d > d1) d1 = x.d } });
+      out[id] = { kg: R.reduce((a, b) => a + b, 0) / R.length, n: R.length, mn: Math.min(...R), mx: Math.max(...R), mer: M.length ? M.reduce((a, b) => a + b, 0) / M.length : 0 } }
+    return Object.keys(out).length ? { stats: out, desde: d0, hasta: d1 } : null;
+  }
   // Mensajes del pedido (alto de la página y pedidos emitidos)
   addEventListener('message', e => {
     const f = document.getElementById('pedFr'); if (!f || e.source !== f.contentWindow || !e.data || !e.data.cvp) return;
     if (e.data.h) f.style.height = Math.max(600, e.data.h) + 'px';
+    if (e.data.need === 'recep') { recepStats().then(r => { if (r) f.contentWindow.postMessage({ cvrecep: r }, '*') }).catch(() => { }); return }
     const o = e.data.emit; if (!o || !user || user.role !== 'suc' || o.s !== user.n || !ON) return;
     enqueue('pedidos', { id: uid(), sucursal: user.n, dia_recepcion: o.desde || null, dias: o.dias || null, estado: 'emitido', creado_por: user.n,
       items: (o.rows || []).map(x => ({ tipo: x.kind, n: x.n, nombre: x.name, kg: x.kg, motivo: x.w || '' })), created_at: new Date().toISOString() });
