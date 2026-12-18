@@ -654,4 +654,8 @@ function excelA(wb,suc,mes){const l=filtA().filter(r=>!fpa||norm(r.producto)===n
  XLSX.utils.book_append_sheet(wb,ws,'Achuras');XLSX.utils.book_append_sheet(wb,w2,'Resumen achuras')}
 async function restDr(){const lr=await IDB.get('lr_'+user.n);lastRem=lr&&lr.d===today()?lr.img:null;const de=getDrE();if(de&&de.id&&user.role==='cal')editE=de.id;const da=getDrA();if(da&&user.role==='cal'){if(da.id)editA=da.id;else if(da.f&&da.f.aS)newA=true}const d=getDr();if(!d)return;if(d.id&&user.role==='cal')editId=d.id;const fx=await IDB.get('df_'+user.n);if(fx&&fx.id===d.id&&fx.fo)FO={ext:null,int:null,rem:null,...fx.fo}}
 IDB.open().then(async()=>{CAT=(await IDB.get('cat'))||[];applyCat();if(user){CACHE[ck()]=(await IDB.get(ck()))||[];CACHE[ckE()]=(await IDB.get(ckE()))||[];CACHE[ckA()]=(await IDB.get(ckA()))||[];await restDr()}render();if(user)sync()});
-</script></body></html>
+</script>
+<!-- Pedido de carne (NUEVO). Si se borran estas dos líneas, la app vuelve a ser la de antes. -->
+<script src="pedido.js"></script>
+<script>if(!window.PEDIDO_OK){const R0=render;window.render=function(){if(user&&user.role==='adm'){$('#app').innerHTML='<div class="lg"><div class="lc"><h1>Pedido de carne</h1><p class="sub">No se pudo cargar. Revisá la conexión y recargá la página.</p><button class="btn big" id="pdx">Salir</button></div></div>';$('#pdx').onclick=()=>{SSt.removeItem('u');user=null;R0()};return}R0()}}</script>
+</body></html>
