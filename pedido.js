@@ -120,7 +120,7 @@
   }
   function slot() {
     const role = user.role === 'adm' ? 'admin' : user.n;
-    return `<div class="card" style="padding:0;overflow:hidden"><iframe id="pedFr" data-u="${ex(user.n)}" title="Pedido de carne" src="pedido-proto.html?role=${encodeURIComponent(role)}" style="display:block;width:100%;height:1400px;border:0"></iframe></div>`;
+    return `<div><iframe id="pedFr" data-u="${ex(user.n)}" title="Pedido de carne" src="pedido-proto.html?role=${encodeURIComponent(role)}" allowtransparency="true" style="display:block;width:100%;height:1400px;border:0;background:transparent"></iframe></div>`;
   }
   function showPedido() {
     const m = document.querySelector('main'); if (!m) return;
@@ -128,7 +128,7 @@
   }
   function renderAdm() {
     const a = document.getElementById('app'); document.body.classList.toggle('mob', vw === 'm'); sec = 'p';
-    a.innerHTML = head('Administrador · Pedido de carne') + `<main><div class="card" style="padding:12px 16px"><div class="tabs"><button type="button" class="tab pd on">🧾 Pedido de carne <span class="nw">NUEVO</span></button></div></div>${slot()}</main>`;
+    a.innerHTML = head('Administrador · Pedido de carne') + `<main>${slot()}</main>`;
     document.getElementById('out').onclick = () => { ['u', 'r', 'sec'].forEach(k => SSt.removeItem(k)); user = null; sec = 'c'; render() };
     bv();
   }
