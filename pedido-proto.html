@@ -300,7 +300,7 @@ const P={deb:100,days:30,margin:15,bySuc:{Independencia:'',Arenales:'',Paunero:'
 const INAPP=!!new URLSearchParams(location.search).get('role');
 const hist=INAPP?[]:[{t:'01/12/2026 09:10',u:'Administrador',c:'Margen de seguridad general',a:'10 %',n:'15 %'}];
 const reg=[];
-const imp={rows:0,from:null,to:null,unk:[],anom:[],special:[],series:null,price:{},files:[]};
+const imp={rows:0,from:null,to:null,unk:[],anom:[],special:[],series:null,price:{},files:[],priceLog:[{d:'2026-12-09',t:'09/12/2026',file:'data_62.xlsx',n:C.length,ch:null,p:Object.fromEntries(C.map(c=>[c.id,Math.round(c.price)]))}]};
 const PAT=[1.2,4.5,0.6,3.2,8.5,2.1,5.2,1.6,9.5,0.9,3.6,2.6,1.1,7,4.1,0.4,2.9,6.4,1.8,3.3,10,2.2,0.7,4.8,5.5];
 const stock={};const pieces={};SUC.forEach(x=>pieces[x]=[0,0,0,0,0,0]);
 const whole={},pic={};SUC.forEach(x=>{whole[x]={};pic[x]={b:0,c:0}});
@@ -622,7 +622,7 @@ function viewPref2(){const opts=OPT.slice(0,6).map(o=>[o.name,ocost(o)/o.useful,
 function pesosCard(){return `<section class="card" style="grid-column:1/-1;margin-top:16px"><h3>Peso real por unidad</h3><p class="note" style="margin-top:0">${RECEP_SRC} El pedido usa el peso real promedio de cada compra.</p><div class="scroll"><table><thead><tr><th>Compra</th><th>Sale de</th><th class="num">Peso real promedio</th><th class="num">Rango</th><th class="num">Unidades medidas</th><th class="num">Facturado de más</th></tr></thead><tbody>${OPT.filter(o=>RECEP[o.id]).map(o=>{const r=RECEP[o.id];return `<tr><td>${o.name}${r.n<5?' <span class="pill" style="font-size:11px">pocos datos</span>':''}</td><td>${r.src==='app'?'Recepciones de la app':'<span class="mute">Excel CAR-0003</span>'}</td><td class="num"><b>${fmt(r.kg,1)} kg</b></td><td class="num">${fmt(r.mn,1)} – ${fmt(r.mx,1)}</td><td class="num">${r.n}</td><td class="num">${r.n>=5?fmt(r.mer,1)+' %':'<span class="mute">–</span>'}</td></tr>`}).join('')}</tbody></table></div><p class="note">Se usa lo recibido en la app cuando hay 3 unidades o más de esa compra; si no, queda el valor del Excel CAR-0003. El codillo y las cajas envasadas siguen con el Excel hasta definir cómo se calculan (el codillo se recibe como Paleta + otro corte).</p></section>`}
 function viewArchivos(){const dat=viewDatos(),cos=viewCostos(),F=[
   ['Ventas diarias por corte y sucursal','data_64.xlsx',imp.series?`${dshow(imp.from)} al ${dshow(imp.to)} · ${fmt(imp.rows)} ventas`:'–',!!imp.series,'Pronóstico de venta, atípicos, día de la semana'],
-  ['Precios de venta y costos','data_62.xlsx','30 días desde el 09/11',true,'Precio de cada corte, costeo'],
+  ['Precios de venta y costos',(imp.priceLog[0]||{}).file||'data_62.xlsx',imp.priceLog[0]?'Última carga '+imp.priceLog[0].t.slice(0,10)+(imp.priceLog[0].n?' · '+imp.priceLog[0].n+' precios':''):'–',true,'Precio de cada corte, costeo'],
   ['Rendimiento de la media res y familias','Sheet "Cálculos rendimiento de media res"','Desposte Arenales 28/11 · 87,9 kg',true,'Cuántos kg de cada corte da cada compra'],
   ['Control de recepción (pesos reales)','Directo de la app de recepciones (Carnicería y Envasados al vacío), sin subir archivo','12/11 al 08/12 · 151 recepciones',true,'Peso real por unidad y merma de recepción'],
   ['Precio de la caja de bife angosto envasado','—','—',false,'Hoy usa $17.000/kg provisorio'],
@@ -639,14 +639,15 @@ function viewArchivos(){const dat=viewDatos(),cos=viewCostos(),F=[
     const rows=days.map(d=>{const k=dkey(d),dd=dshow(k),isT=+d===+today;
       const ven=vset.has(k)?cell('ok','Cargado'):cell('no',isT?'Día en curso':'Falta cargar');
       const rec=REC[dd]?cell('ok','Cargado · '+REC[dd]):d<=recEnd?cell('na','Sin recepciones'):cell('no','Falta cargar');
-      const pre=d<=preEnd?cell('ok','Cargado'):cell('no','Falta cargar');
+      const pl=(imp.priceLog||[]).filter(x=>x.d===k),pre=pl.length?cell('ok','Cargado'+(pl[0].n?' · '+pl[0].n+' precios':'')):cell('na','Sin carga');
       return `<tr class="${d.getDay()===0?'dom':''}"><td><b>${WDS[d.getDay()]} ${dd}</b></td>${ven}${rec}${pre}</tr>`}).join('');
     const miss=d=>days.filter(x=>x).length;
     return `<div class="fsh"><h3>Información cargada por día</h3><span class="mute small">Del ${dshow(dkey(from))} a hoy · lo más reciente arriba</span></div>
     <div class="fxk"><span class="fx ok">✓ Cargado</span><span class="fx no">! Falta cargar</span><span class="fx na">Sin datos ese día (no corresponde)</span></div>
-    <div class="fxs"><table class="fxt"><thead><tr><th>Día</th><th>Ventas<small>data_64.xlsx</small></th><th>Recepción (pesos reales)<small>directo de la app de recepciones</small></th><th>Precios de venta y costos<small>data_62.xlsx</small></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="fxs"><table class="fxt"><thead><tr><th>Día</th><th>Ventas<small>data_64.xlsx</small></th><th>Recepción (pesos reales)<small>directo de la app de recepciones</small></th><th>Precios de venta y costos<small>el día que se cargaron</small></th></tr></thead><tbody>${rows}</tbody></table></div>
     <h4 style="margin:16px 0 8px">Datos que no van por día y faltan</h4><div class="fxm">${F.filter(f=>!f[3]).map(f=>`<span class="fx no" title="${esc(f[4])}">! ${f[0]}</span>`).join('')}</div>`})()}</section>
 ${pesosCard()}
+${priceHist()}
 </div>`}
 function viewAtipicos(){const dat=viewDatos(),f=st.atF==='cero'?'todos':(st.atF||'todos'),MAP={pico:['pico'],tend:['tend']};
   const d=document.createElement('div');d.innerHTML=pickSec(dat,['Atípicos por corte']);const items=[...d.querySelectorAll('.an')];const A=imp.anom;
@@ -747,13 +748,22 @@ function parseSheet(rows){
   return out}
 function ingest(names,...sheets){
   const P2=sheets.map(parseSheet),data=P2.flatMap(x=>x.data),price=Object.assign({},...P2.map(x=>x.price)),unk=Object.assign({},...P2.map(x=>x.unk));
-  if(!P2.some(x=>x.hasDate))throw new Error('Ningún archivo trae fechas. Los precios se pueden cruzar, pero falta el archivo de ventas por día.');
+  const np=Object.keys(price).length,nowT=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`};
+  if(np){const ch=Object.keys(price).filter(id=>CI[id]&&Math.round(CI[id].price)!==Math.round(price[id])).length,d0=new Date(),pf=names.filter((n,i)=>Object.keys(P2[i].price).length).join(' + ');
+    imp.priceLog.unshift({d:dkey(d0),ts:Date.now(),t:nowT(),file:pf,n:np,ch,p:Object.fromEntries(Object.entries(price).filter(([id])=>CI[id]).map(([id,v])=>[id,Math.round(v)]))});hist.unshift({t:nowT(),u:'Administrador',c:'Precios de venta importados ('+pf+')',a:'',n:np+' precios · '+ch+' cambiaron'})}
+  if(!P2.some(x=>x.hasDate)){if(!np)throw new Error('El archivo no trae ventas por día ni precios reconocidos.');Object.assign(imp.price,price);applyImport();return 'precios'}
   if(!data.length)throw new Error('No hay ventas de cortes reconocidos con fecha.');
   const max=data.reduce((m,r)=>r.k>m?r.k:m,data[0].k),md=kdate(max),days=[];for(let i=27;i>=0;i--)days.push(dkey(new Date(md.getFullYear(),md.getMonth(),md.getDate()-i)));
   const di=Object.fromEntries(days.map((k,i)=>[k,i])),ser={},hrs={};let used=0;
   for(const r of data){if(!(r.k in di))continue;used++;const key=r.id+'|'+r.s,i=di[r.k];(ser[key]||=new Array(28).fill(0))[i]+=r.kg;(hrs[key]||=new Array(28).fill(0));hrs[key][i]=Math.max(hrs[key][i],r.hr)}
   Object.assign(imp.price,price);ingestSeries({days,ser,hrs},{files:names.map((n,i)=>n+(P2[i].hasDate?' (ventas por día)':' (precios)')),rows:used,unk:Object.keys(unk)});
 }
+// Precio de venta de un corte vigente en una fecha (según el registro de cargas)
+function priceAt(id,dk){const L=[...(imp.priceLog||[])].filter(x=>x.p&&x.p[id]!=null).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);let v=null;for(const x of L){if(x.d<=dk)v=x.p[id];else break}return v!=null?v:(L[0]?L[0].p[id]:(CI[id]?CI[id].price:0))}
+function priceHist(){const L=[...(imp.priceLog||[])].filter(x=>x.p).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:((a.ts||0)-(b.ts||0)));if(!L.length)return '';
+  const cols=L.slice(-8),rows=C.filter(c=>cols.some(x=>x.p[c.id]!=null)).sort((a,b)=>a.name.localeCompare(b.name,'es')).map(c=>{let prev=null;const cells=L.map(x=>{const v=x.p[c.id];if(v==null)return prev!=null?{v:prev,carry:1}:null;const d=prev?Math.round((v/prev-1)*100):null,ch=prev!=null&&v!==prev;prev=v;return {v,d,ch}}).slice(-cols.length);
+    return `<tr><td>${esc(c.name)}</td>${cells.slice().reverse().map(z=>z?z.carry?`<td class="num mute">${money(z.v)}</td>`:`<td class="num">${money(z.v)}${z.ch&&z.d!=null?` <span class="chp ${z.d>0?'up':'dn'}">${z.d>0?'+':''}${z.d} %</span>`:''}</td>`:'<td class="num mute">–</td>').join('')}</tr>`}).join('');
+  return `<section class="card" style="grid-column:1/-1"><h3>Precios de venta por fecha de carga</h3><p class="note" style="margin-top:4px">Cada columna es una carga de precios (archivo o cambio manual), la más reciente a la izquierda. En gris, el precio que seguía vigente porque esa carga no lo cambió. El porcentaje compara con el precio anterior.</p><div class="scroll" style="max-height:560px"><table class="phist"><thead><tr><th>Corte</th>${cols.slice().reverse().map(x=>`<th class="num">${x.t.slice(0,5)}<small>${x.manual?'manual':esc((x.file||'').replace(/\.(xlsx|csv|xls)$/i,'').slice(0,18))}</small></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`}
 const avgv=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
 const med=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):0};
 function ingestSeries(B,meta){Object.assign(imp,{days:B.days,series:B.ser,hrs:B.hrs,from:B.days[0],to:B.days[27],files:meta.files,rows:meta.rows,unk:meta.unk});
@@ -854,13 +864,13 @@ main.addEventListener('change',async e=>{const t=e.target,s=curSuc();if(t.datase
   else if(t.id==='file'&&t.files.length){const fs=[...t.files];$('#impmsg').innerHTML='<p class="note">Leyendo '+fs.length+' archivo(s)…</p>';
     try{const sheets=[];for(const f of fs){if(/\.csv$/i.test(f.name)){const txt=await f.text(),h=txt.split('\n')[0],sep=(h.match(/;/g)||[]).length>(h.match(/,/g)||[]).length?';':',';sheets.push(txt.split(/\r?\n/).filter(Boolean).map(l=>l.split(sep).map(x=>x.replace(/^"|"$/g,''))))}
       else{if(!window.XLSX)throw new Error('No se pudo cargar el lector de Excel. Probá con CSV.');const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});sheets.push(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''}))}}
-      ingest(fs.map(f=>f.name),...sheets);initStock();saveVentas();toast('Ventas importadas');render()}catch(err){$('#impmsg').innerHTML='<p class="alert" style="margin:12px 0 0">'+esc(err.message)+'</p>'}}
+      const kind=ingest(fs.map(f=>f.name),...sheets);if(kind!=='precios')initStock();saveVentas();toast(kind==='precios'?'Precios importados':'Ventas importadas');render()}catch(err){$('#impmsg').innerHTML='<p class="alert" style="margin:12px 0 0">'+esc(err.message)+'</p>'}}
   else if(t.dataset.an){imp.anom[+t.dataset.an].act=t.value;applyImport();saveVentas();render()}
   else if(t.dataset.sp){imp.special[+t.dataset.sp].act=t.value;applyImport();saveVentas();render()}
   else if(t.dataset.picw){const k=t.dataset.picw,v=parse(t.value);if(v>0){const old=PIC[k];PIC[k]=k==='cmax'?Math.round(v):v;SUC.forEach(x=>{stock[x].picada=picKg(x)});hist.unshift({t:now(),u:'Administrador',c:'Picada: '+({b:'peso bandeja',c:'peso cunita',cmax:'máximo de cunitas'})[k],a:String(old),n:String(PIC[k])});toast('Cambio guardado')}render();return}
   else if(t.dataset.pw){const id=t.dataset.pw,old=PW[id]?fmt(PW[id],2)+' kg':'en kg',v=parse(t.value);if(v>0){PW[id]=v;syncU(id)}else delete PW[id];hist.unshift({t:now(),u:'Administrador',c:'Peso por unidad '+CI[id].name,a:old,n:PW[id]?fmt(PW[id],2)+' kg':'se carga en kg'});toast('Cambio guardado');render()}
   else if(t.dataset.pmax){const o=OPT[+t.dataset.pmax],old=o.max;o.max=Math.max(0,Math.round(parse(t.value)));hist.unshift({t:now(),u:'Administrador',c:'Máximo por pedido '+o.name,a:String(old),n:String(o.max)});toast('Cambio guardado');render()}
-  else if(t.dataset.vprice){const c=CI[t.dataset.vprice],old=c.price;if(!(c.id in PSALE0))PSALE0[c.id]=old;const v=parse(t.value);if(v>0){PSALE[c.id]=v;c.price=v}else{delete PSALE[c.id];c.price=imp.price[c.id]||PSALE0[c.id]}hist.unshift({t:now(),u:'Administrador',c:'Precio de venta '+c.name,a:money(old),n:money(c.price)});toast('Cambio guardado');render()}
+  else if(t.dataset.vprice){const c=CI[t.dataset.vprice],old=c.price;if(!(c.id in PSALE0))PSALE0[c.id]=old;const v=parse(t.value);if(v>0){PSALE[c.id]=v;c.price=v}else{delete PSALE[c.id];c.price=imp.price[c.id]||PSALE0[c.id]}hist.unshift({t:now(),u:'Administrador',c:'Precio de venta '+c.name,a:money(old),n:money(c.price)});{const t0=now();imp.priceLog.unshift({d:dkey(new Date()),ts:Date.now(),t:t0,file:'Cambio manual',manual:1,n:1,ch:1,p:{[c.id]:Math.round(c.price)}});saveVentas()}toast('Cambio guardado');render()}
   else if(t.dataset.vu){const id=t.dataset.vu,old=VU[id]?VU[id]+' días':'sin límite',v=Math.round(parse(t.value));VU[id]=v>0?v:0;VUS[id]='adm';hist.unshift({t:now(),u:'Administrador',c:'Vida útil '+CI[id].name,a:old,n:VU[id]?VU[id]+' días':'sin límite'});toast('Cambio guardado');render()}
   else if(t.dataset.p||t.dataset.ps||t.dataset.o){let name,old,val=t.value.trim();
     if(t.dataset.p){const k=t.dataset.p;name={deb:'Rendimiento del bife al deshuesar',margin:'Margen de seguridad general',limit:'Límite de sobrante',hold:'Costo de inmovilizar sobrante',cap:'Capacidad de cámara'}[k];old=P[k];P[k]=parse(val);if(k==='deb'){P.deb=Math.min(100,Math.max(30,P.deb||100));applyImport()}}
@@ -1029,11 +1039,11 @@ try{const u0=reg.unshift.bind(reg);reg.unshift=function(o){const r=u0(o);try{con
 const ask=m=>{try{parent.postMessage(Object.assign({cvp:1},m),'*')}catch(e){}};
 const h0=Array.prototype.unshift;
 function cfgSnap(){const p={...P};delete p.src;return {P:p,PREF,PW,PIC,VU,VUS,PSALE,opt:Object.fromEntries(OPT.map(o=>[o.id,{price:o.price,max:o.max}])),hist:hist.slice(0,300)}}
-function ventasSnap(){if(!imp.series)return null;return {days:imp.days,ser:imp.series,hrs:imp.hrs,files:imp.files,rows:imp.rows,unk:imp.unk,price:imp.price,anom:imp.anom.map(a=>[a.id+'|'+a.s+'|'+a.type,a.act]),special:imp.special.map(x=>[x.s+'|'+x.i,x.act])}}
+function ventasSnap(){if(!imp.series)return null;return {days:imp.days,ser:imp.series,hrs:imp.hrs,files:imp.files,rows:imp.rows,unk:imp.unk,price:imp.price,priceLog:imp.priceLog,anom:imp.anom.map(a=>[a.id+'|'+a.s+'|'+a.type,a.act]),special:imp.special.map(x=>[x.s+'|'+x.i,x.act])}}
 let svT=null;function saveCfg(){if(!INAPP||st.role!=='admin')return;clearTimeout(svT);svT=setTimeout(()=>ask({save:{key:'ajustes',value:JSON.parse(JSON.stringify(cfgSnap()))}}),600)}
 function saveVentas(){if(!INAPP||st.role!=='admin')return;const v=ventasSnap();if(v)ask({save:{key:'ventas',value:JSON.parse(JSON.stringify(v))}})}
 hist.unshift=function(...a){const r=h0.apply(hist,a);saveCfg();return r};
-function applyVentas(v){if(!v||!v.days||!v.ser)return;Object.assign(imp.price,v.price||{});ingestSeries({days:v.days,ser:v.ser,hrs:v.hrs||{}},{files:v.files||[],rows:v.rows||0,unk:v.unk||[]});
+function applyVentas(v){if(!v||!v.days||!v.ser)return;Object.assign(imp.price,v.price||{});if(Array.isArray(v.priceLog))imp.priceLog=v.priceLog;ingestSeries({days:v.days,ser:v.ser,hrs:v.hrs||{}},{files:v.files||[],rows:v.rows||0,unk:v.unk||[]});
   const A=Object.fromEntries(v.anom||[]),Sp=Object.fromEntries(v.special||[]);imp.anom.forEach(a=>{const k=a.id+'|'+a.s+'|'+a.type;if(k in A)a.act=A[k]});imp.special.forEach(x=>{const k=x.s+'|'+x.i;if(k in Sp)x.act=Sp[k]});applyImport()}
 function applyCfg(a){if(!a)return;
   if(a.P){const src=P.src,bs={...P.bySuc,...(a.P.bySuc||{})};Object.assign(P,a.P);P.src=src;P.bySuc=bs}
@@ -1073,6 +1083,7 @@ if(new URLSearchParams(location.search).get('role'))try{parent.postMessage({cvp:
 .inapp .tabs[hidden]{display:none}
 .fr:not(.fr3){grid-template-columns:minmax(0,1fr) 190px 190px 100px!important}.frw{display:flex;flex-direction:column;align-items:center}.frw.mute{text-align:center}.ml{display:none}
 @media(max-width:640px){.fr:not(.fr3):not(.fh){grid-template-columns:1fr 1fr!important}.fr:not(.fr3) .fn{grid-column:1;grid-row:1}.fr:not(.fr3) .ft{grid-column:2;grid-row:1;justify-self:end}.fr:not(.fr3) .frw{grid-column:1;grid-row:2;align-items:flex-start}.fr:not(.fr3) .frc{grid-column:2;grid-row:2;align-items:flex-start}.ml{display:block;font-size:11px;color:var(--mute);margin-bottom:2px}.fr.fh:not(.fr3){display:none!important}.fr:not(.fr3) .step input{width:40px}.fr:not(.fr3) .step button{width:30px}}
+.phist th small{display:block;font-weight:500;text-transform:none;letter-spacing:0}.phist td .chp{font-size:11px;padding:1px 6px;margin-left:4px}.phist td:first-child{white-space:nowrap}
 </style>
 </body>
 </html>
