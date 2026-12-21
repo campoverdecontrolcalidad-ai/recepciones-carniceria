@@ -9,6 +9,7 @@ window.CONFIG = {
     paunero:       { n: "Paunero",       p: "PAUCV", role: "suc" },
     arenales:      { n: "Arenales",      p: "ARECV", role: "suc" },
     sanmartin:     { n: "San Martín",    p: "SMCV",  role: "suc" },
-    calidad:       { n: "Calidad",       p: "CALIDADCV", role: "cal" }
+    calidad:       { n: "Calidad",       p: "CALIDADCV", role: "cal" },
+    administrador: { n: "Administrador", p: "ADMINCV", role: "adm" }   // NUEVO: pedido de carne
   }
 };
