@@ -9,13 +9,25 @@
 //  - Lee y escribe solo tablas nuevas (pedidos, pedido_recepciones, pedido_config). Las recepciones solo se leen.
 (function () {
   const ON = !!(CONFIG && CONFIG.SUPABASE_URL);
-  const DAYS = 14;                       // pedidos de los últimos 14 días se ofrecen al recibir
+  const DAYS = 30;                       // pedidos de los últimos 30 días con algo pendiente se ofrecen al recibir
   // Producto del pedido -> producto con que se recepciona y sección (c = Carnicería, e = Envasados al vacío)
   const MAP = {
     'Media res': ['Media Res', 'c'], 'Parrillero': ['Parrillero', 'c'], 'Cuarto': ['Cuarto', 'c'],
-    'Codillo': ['Paleta', 'c'], 'Bife': ['Bife', 'c'], 'Asado c/ entraña y vacío': ['Asado', 'c']
+    'Codillo': ['Paleta', 'c'], 'Bife': ['Bife', 'c'], 'Asado c/ entraña y vacío': ['Asado', 'c'],
+    // Envasados al vacío: se reciben en la pestaña Envasados (una caja = su peso aproximado)
+    'Caja entraña envasada 20 kg': ['03553 - SWIFT ENTRAÑA ENVASADA', 'e'], 'Caja colita envasada 20 kg': ['03549 - SWIFT COLITA CUADRIL ENVASADA', 'e'],
+    'Caja vacío envasado 20 kg': ['03560 - SWIFT VACIO ENVASADO X PIEZA', 'e'], 'Caja bife angosto envasado': ['*BIFE', 'e']
   };
   const mapOf = name => MAP[name] || ['', 'e'];
+  const SECN = { c: 'Carnicería', e: 'Envasados al vacío' }, CLOSE_MIN = 20;
+  const matchP = (x, prod) => x.prod && (x.prod[0] === '*' ? new RegExp(x.prod.slice(1), 'i').test(prod || '') : x.prod === prod);
+  // Recepciones de las dos secciones, por id (la sucursal ve las suyas; el administrador, todas)
+  function recMap() {
+    const m = new Map();
+    try { all().forEach(r => m.set(r.id, { r, sec: 'c', kg: +r.peso_real || 0 })) } catch (e) { }
+    try { if (typeof allE === 'function') allE().forEach(r => m.set(r.id, { r, sec: 'e', kg: +r.peso || 0 })) } catch (e) { }
+    return m;
+  }
   const S = { ords: null, links: [], loading: false, at: 0, pend: null };
   const nf = v => (+v).toLocaleString('es-AR', { maximumFractionDigits: 1 });
   const ex = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -40,7 +52,9 @@
 .pchk li i{grid-row:1/3;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;background:#eaf2ec;color:var(--mu)}
 .pchk li.ok i{background:var(--ok);color:#fff}.pchk li.part i{background:var(--dv);color:#3d2c00}.pchk li small{color:var(--mu);font-size:13px}.pchk li.ex{border-style:dashed}
 .pfull{background:#dff3e6;color:#1d6b3a;border-radius:10px;padding:10px 12px;font-weight:600;font-size:14px;margin-top:10px}
-.pcol{display:grid;gap:14px;align-content:start;min-width:0}`;
+.pcol{display:grid;gap:14px;align-content:start;min-width:0}
+.lnkq{background:none;border:0;padding:0 2px;color:#a1241f;text-decoration:underline;font:inherit;font-size:12px;cursor:pointer}.lnkq.big{font-size:14px;font-weight:700;margin-top:10px;color:#8a5a00}
+.pclose{margin-top:8px}.pclose textarea{width:100%;box-sizing:border-box;font:inherit;border:1.5px solid var(--ln);border-radius:10px;padding:8px 10px;margin-top:6px}.pcc{font-size:12.5px;font-weight:700;color:#2f7a4f;margin-top:2px}.pcc.bad{color:#a1241f}`;
   document.head.append(css);
 
   // ---------- Supabase (solo tablas nuevas)
@@ -63,7 +77,7 @@
       S.ords = o; S.links = l; S.at = Date.now(); put(K('ords'), o); put(K('links'), l);
     } catch (e) { if (S.ords == null) { S.ords = get(K('ords')) || []; S.links = get(K('links')) || [] } }
     finally { S.loading = false }
-    if (user && user.role === 'suc' && sec === 'c' && !editId && !busy()) safeRender();
+    if (user && user.role === 'suc' && ((sec === 'c' && !editId) || (sec === 'e' && !editE)) && !busy()) safeRender();
   }
   // Cola de cosas para guardar (asociaciones y pedidos emitidos). Se reintenta sola, como las recepciones.
   const queue = () => get('ped_q') || [];
@@ -92,16 +106,24 @@
   function itemsOf(o) {
     return (o.items || []).filter(x => x.tipo !== 'quita' && x.n > 0).map(x => { const m = mapOf(x.nombre); return { n: x.n, nombre: x.nombre, prod: m[0], sec: m[1], kg: x.n ? x.kg / x.n : 0 } });
   }
-  function gotOf(o) {
-    const its = itemsOf(o), G = its.map(() => []), extra = [], recs = new Map(all().map(r => [r.id, r]));
-    const mine = [...S.links, ...queue().filter(x => x.t === 'pedido_recepciones').map(x => x.row)].filter(l => l.pedido_id === o.id);
+  // Qué llegó de un pedido: cada recepción asociada se asigna al producto pedido que corresponde.
+  // Carnicería: una recepción = una unidad. Envasados: unidades = peso / peso esperado de la caja.
+  function gotOf(o, links, recs) {
+    recs = recs || recMap();
+    const its = itemsOf(o), G = its.map(() => []), extra = [];
+    links = links || [...S.links, ...queue().filter(x => x.t === 'pedido_recepciones').map(x => x.row)];
     const seen = new Set();
-    mine.forEach(l => { if (seen.has(l.recepcion_id)) return; seen.add(l.recepcion_id); const r = recs.get(l.recepcion_id); if (!r) return;
-      const i = its.findIndex((x, i) => x.sec === 'c' && x.prod === r.producto && G[i].length < x.n);
-      if (i >= 0) G[i].push(+r.peso_real); else extra.push({ p: r.producto, kg: +r.peso_real }) });
-    const left = its.reduce((a, x, i) => a + (x.sec === 'c' ? Math.max(0, x.n - G[i].length) : 0), 0);
-    return { its, G, extra, left };
+    const lastL = new Map(); links.forEach(l => lastL.set(l.recepcion_id, l.pedido_id));
+    links.filter(l => l.pedido_id === o.id && lastL.get(l.recepcion_id) === o.id).forEach(l => { if (seen.has(l.recepcion_id)) return; seen.add(l.recepcion_id); const q = recs.get(l.recepcion_id); if (!q) return;
+      const u = q.sec === 'e' ? 0 : 1;
+      const i = its.findIndex((x, i) => x.sec === q.sec && matchP(x, q.r.producto) && units(x, G[i]) < x.n);
+      if (i >= 0) G[i].push({ id: q.r.id, kg: q.kg, u: q.sec === 'e' ? Math.max(1, Math.round(q.kg / (its[i].kg || q.kg || 1))) : 1 });
+      else extra.push({ p: q.r.producto, kg: q.kg }) });
+    const left = its.reduce((a, x, i) => a + Math.max(0, x.n - units(x, G[i])), 0), tot = its.reduce((a, x) => a + x.n, 0);
+    const leftS = s => its.reduce((a, x, i) => a + (x.sec === s ? Math.max(0, x.n - units(x, G[i])) : 0), 0);
+    return { its, G, extra, left, tot, got: tot - left, leftS };
   }
+  const units = (x, g) => g.reduce((a, r) => a + r.u, 0);
 
   // ---------- render envuelto
   const tell = () => { };
@@ -117,7 +139,7 @@
     } catch (e) { console.warn('pedido', e) }
     base.apply(this, arguments);
     try {
-      if (user && user.role === 'suc') { addTab(); if (sec === 'p') showPedido(); else if (sec === 'c' && !editId) { askPedido(); load() } }
+      if (user && user.role === 'suc') { addTab(); if (sec === 'p') showPedido(); else if (sec === 'c' && !editId) { askPedido('c'); load() } else if (sec === 'e' && !editE) { askPedido('e'); load() } }
     } catch (e) { console.warn('pedido', e) }
   };
 
@@ -169,6 +191,9 @@
     try {
       const w = user.role === 'adm' ? '' : '&sucursal=eq.' + encodeURIComponent(user.n);
       const r = await api('pedidos?select=*' + w + '&order=created_at.desc&limit=400');
+      let links = null;
+      try { links = await api('pedido_recepciones?select=*' + w + '&limit=5000'); links = [...links, ...queue().filter(x => x.t === 'pedido_recepciones').map(x => x.row)] } catch (e) { }
+      if (links) { const recs = recMap(); r.forEach(o => { try { const g = gotOf(o, links, recs); o.rec = { tot: g.tot, got: g.got, left: g.left } } catch (e) { } }) }
       put(k, r); post({ cvords: r });
     } catch (e) { const c = get(k); if (c) post({ cvords: c }) }
   }
@@ -188,38 +213,65 @@
     S.at = 0;
   });
 
-  // ---------- Recepción de Carnicería: ¿de qué pedido es?
-  function askPedido() {
-    const f = document.getElementById('f'); if (!f) return;
+  // ---------- Recepción (Carnicería o Envasados): ¿de qué pedido es? Lo que falta queda pendiente.
+  function askPedido(sk) {
+    const f = document.getElementById(sk === 'e' ? 'fE' : 'f'); if (!f || document.getElementById('pedAsk')) return;
     const pendQ = queue().filter(x => x.t === 'pedidos').map(x => x.row).filter(o => o.sucursal === user.n);
-    const ords = [...pendQ, ...(S.ords || [])].filter((o, i, a) => a.findIndex(x => x.id === o.id) === i);
+    const closed = new Set(pendQ.filter(o => o.estado === 'cerrado').map(o => o.id));
+    const ords = [...pendQ, ...(S.ords || [])].filter((o, i, a) => !closed.has(o.id) && o.estado !== 'cerrado' && a.findIndex(x => x.id === o.id) === i);
     let v = link(); if (v && v !== 'none' && !ords.some(o => o.id === v)) { if (S.ords != null) setLink(null); v = null }
-    const L = ords.filter(o => gotOf(o).left > 0 || v === o.id);
-    if (!L.length && !v) return; // sin pedidos pendientes: la recepción queda exactamente como hoy
+    const recs = recMap(), L = ords.filter(o => gotOf(o, null, recs).leftS(sk) > 0 || v === o.id);
+    if (!L.length && !v) return; // sin pedidos pendientes en esta sección: la recepción queda exactamente como hoy
     const grid = f.parentElement, box = document.createElement('div'); box.className = 'card'; box.id = 'pedAsk';
     grid.before(box);
     const name = o => o.numero ? 'Pedido N.º ' + o.numero : 'Pedido (se está guardando)';
     if (!v) {
       grid.style.display = 'none';
-      box.innerHTML = `<h2><span class="nw">NUEVO</span> ¿Esta recepción es de un pedido?</h2><div class="hint" style="margin:-8px 0 12px">Antes de cargar, elegí el pedido que estás recibiendo. Así queda registrado qué llegó de cada pedido y qué falta. El resto de la carga es igual que siempre.</div>
-      <div class="ords">${L.map(o => `<button type="button" class="ord" data-lk="${ex(o.id)}"><b>${name(o)}</b><small>${o.dia_recepcion ? 'Para el ' + dshow(o.dia_recepcion) + ' · ' : ''}emitido el ${dshow((o.created_at || '').slice(0, 10))}</small><ul>${itemsOf(o).map(x => `<li>${x.n > 1 ? x.n + ' × ' : ''}${ex(x.nombre)}</li>`).join('')}</ul><span class="go">Asociar a este pedido</span></button>`).join('')}</div>
+      box.innerHTML = `<h2><span class="nw">PEDIDO</span> ¿Esta recepción es de un pedido?</h2><div class="hint" style="margin:-8px 0 12px">Antes de cargar, elegí el pedido que estás recibiendo. Lo que no llegue queda pendiente en el pedido hasta que se reciba.</div>
+      <div class="ords">${L.map(o => { const g = gotOf(o, null, recs); return `<button type="button" class="ord" data-lk="${ex(o.id)}"><b>${name(o)}</b><small>${o.dia_recepcion ? 'Para el ' + dshow(o.dia_recepcion) + ' · ' : ''}emitido el ${dshow((o.created_at || '').slice(0, 10))}${g.got ? ' · <b style="font-size:13px;color:#8a5a00">pendiente: faltan ' + g.left + '</b>' : ''}</small><ul>${g.its.map((x, i) => { const k = Math.max(0, x.n - units(x, g.G[i])); return `<li${!k ? ' style="color:var(--mu);text-decoration:line-through"' : ''}>${x.n > 1 ? x.n + ' × ' : ''}${ex(x.nombre)}${k && k < x.n ? ' (faltan ' + k + ')' : ''}${x.sec !== sk ? ' · <small>en ' + SECN[x.sec] + '</small>' : ''}</li>` }).join('')}</ul><span class="go">Asociar a este pedido</span></button>` }).join('')}</div>
       <div style="margin-top:12px"><button type="button" class="btn o" data-lk="none">No, es una recepción sin pedido</button></div>`;
     } else if (v === 'none') {
       box.innerHTML = `<div class="pstrip"><span>📋 Recepción <b>sin pedido</b></span><button type="button" data-unlk="1">Cambiar</button></div>`;
     } else {
-      const o = ords.find(x => x.id === v), g = gotOf(o);
+      const o = ords.find(x => x.id === v), g = gotOf(o, null, recs);
       box.innerHTML = `<div class="pstrip"><span class="nw">PEDIDO</span><span>Recibiendo el <b>${name(o)}</b>${o.dia_recepcion ? ' · para el ' + dshow(o.dia_recepcion) : ''}</span><button type="button" data-unlk="1">Cambiar</button></div>`;
       const side = f.nextElementSibling, col = document.createElement('div'); col.className = 'pcol';
       if (side) { side.before(col); col.append(side) } else grid.append(col);
       const card = document.createElement('div'); card.className = 'card'; col.prepend(card);
-      card.innerHTML = `<h2><span class="nw">PEDIDO</span> ${name(o).replace('Pedido ', '')}: qué llegó</h2><ul class="pchk">${g.its.map((x, i) => { const r = g.G[i], env = x.sec === 'e', done = r.length >= x.n;
-        return `<li class="${env ? '' : done ? 'ok' : r.length ? 'part' : ''}"><i>${env ? '📦' : done ? '✓' : r.length + '/' + x.n}</i><b>${x.n > 1 ? x.n + ' × ' : ''}${ex(x.nombre)}</b><small>${env ? 'Se recibe en Envasados al vacío' : `${r.length ? 'Recibido: ' + r.map(nf).join(' + ') + ' kg · ' : ''}${x.kg ? 'esperado ≈ ' + nf(x.kg) + ' kg c/u' : ''}${x.prod === 'Paleta' ? ' · se carga como Paleta + otro corte' : ''}`}</small></li>` }).join('')}${g.extra.map(r => `<li class="ex"><i>+</i><b>${ex(r.p)}</b><small>No estaba en el pedido · ${nf(r.kg)} kg</small></li>`).join('')}</ul>${g.left ? `<div class="hint" style="margin-top:8px">Falta${g.left > 1 ? 'n' : ''} ${g.left} unidad${g.left > 1 ? 'es' : ''} de Carnicería.</div>` : '<div class="pfull">✓ Todo lo de Carnicería de este pedido ya está recibido.</div>'}`;
-      // Guía: propone el próximo producto que falta y su peso esperado. No cambia nada más del formulario.
-      const nx = g.its.findIndex((x, i) => x.sec === 'c' && g.G[i].length < x.n), p = document.getElementById('prod');
-      if (nx >= 0 && p && !document.getElementById('pr').value) {
-        const it = g.its[nx];
-        if ([...p.options].some(op => op.value === it.prod) && p.value !== it.prod) { p.value = it.prod; p.dispatchEvent(new Event('change')) }
-        if (it.kg) ['pr', 'pe'].forEach(i => { const e = document.getElementById(i); if (e) e.placeholder = 'esperado ≈ ' + nf(it.kg) });
+      // Recepciones ya cargadas (últimos 30 días) que podrían ser de este pedido y no están asociadas a ninguno
+      const LL = [...S.links, ...queue().filter(x => x.t === 'pedido_recepciones').map(x => x.row)], last = new Map(); LL.forEach(l => last.set(l.recepcion_id, l.pedido_id));
+      const linked = new Set([...last].filter(([, v]) => v).map(([k]) => k));
+      const since = new Date(Date.now() - DAYS * 864e5).toISOString().slice(0, 10);
+      const sueltas = [...recs.values()].filter(q => !linked.has(q.r.id) && (q.r.f_recepcion || '') >= since && g.its.some((x, i) => x.sec === q.sec && matchP(x, q.r.producto) && units(x, g.G[i]) < x.n))
+        .sort((a, b) => (b.r.f_recepcion || '').localeCompare(a.r.f_recepcion || '')).slice(0, 8);
+      card.innerHTML = `<h2><span class="nw">PEDIDO</span> ${name(o).replace('Pedido ', '')}: qué llegó</h2><ul class="pchk">${g.its.map((x, i) => { const r = g.G[i], u = units(x, r), done = u >= x.n, other = x.sec !== sk;
+        return `<li class="${done ? 'ok' : u ? 'part' : ''}"><i>${done ? '✓' : u + '/' + x.n}</i><b>${x.n > 1 ? x.n + ' × ' : ''}${ex(x.nombre)}</b><small>${r.length ? 'Recibido: ' + r.map(z => `${nf(z.kg)} kg <button type="button" class="lnkq" data-unasoc="${ex(z.id)}" title="Quitar esta recepción del pedido">quitar</button>`).join(' + ') + ' · ' : ''}${x.kg ? 'esperado ≈ ' + nf(x.kg) + ' kg c/u' : ''}${other ? ' · se recibe en ' + SECN[x.sec] : ''}${x.prod === 'Paleta' ? ' · se carga como Paleta + otro corte' : ''}</small></li>` }).join('')}${g.extra.map(r => `<li class="ex"><i>+</i><b>${ex(r.p)}</b><small>No estaba en el pedido · ${nf(r.kg)} kg</small></li>`).join('')}</ul>${g.left ? `<div class="hint" style="margin-top:8px">Falta${g.left > 1 ? 'n' : ''} ${g.left} unidad${g.left > 1 ? 'es' : ''}. El pedido queda <b>pendiente</b> hasta que se reciba lo que falta.</div>
+      <div class="pclose">${S.closing === o.id ? `<label for="pcm"><b>Cerrar el pedido con faltante</b><span class="hint" style="display:block">Lo que falta no va a llegar. Explicá por qué (mínimo ${CLOSE_MIN} caracteres): qué faltó y qué dijo el proveedor.</span></label><textarea id="pcm" rows="3" maxlength="400" placeholder="Ej.: El frigorífico avisó que no tiene media res hasta el lunes; se cubre con lo que hay en cámara.">${ex(S.closeTxt || '')}</textarea><div class="pcc" id="pcc"></div><div style="display:flex;gap:8px;margin-top:6px"><button type="button" class="btn" data-pclose="ok" id="pcok" disabled>Cerrar pedido</button><button type="button" class="btn o" data-pclose="cancel">Cancelar</button></div>` : `<button type="button" class="lnkq big" data-pclose="open">Cerrar pedido (lo que falta no va a llegar)</button>`}</div>` : '<div class="pfull">✓ Todo lo de este pedido ya está recibido.</div>'}
+      ${sueltas.length ? `<div style="margin-top:12px"><b style="font-size:14px">¿Ya cargaste algo de este pedido sin asociarlo?</b><div class="hint" style="margin:2px 0 6px">Recepciones de los últimos ${DAYS} días que no están en ningún pedido. Tocá "Asociar" para sumarla.</div><ul class="pchk">${sueltas.map(q => `<li><i>📋</i><b>${ex(q.r.producto)}</b><small>${dshow(q.r.f_recepcion)} · ${nf(q.kg)} kg · ${SECN[q.sec]} <button type="button" class="btn s" data-asoc="${ex(q.r.id)}" style="margin-left:6px;padding:4px 10px">Asociar</button></small></li>`).join('')}</ul></div>` : ''}`;
+      const pcm = card.querySelector('#pcm'); if (pcm) { const upd = () => { S.closeTxt = pcm.value; const n = pcm.value.trim().length, c = card.querySelector('#pcc'); c.textContent = n < CLOSE_MIN ? 'Faltan ' + (CLOSE_MIN - n) + ' caracteres' : '✓ Motivo completo'; c.className = 'pcc' + (n < CLOSE_MIN ? ' bad' : ''); card.querySelector('#pcok').disabled = n < CLOSE_MIN }; pcm.oninput = upd; upd(); pcm.focus() }
+      card.onclick = e => {
+        const q = e.target.closest('[data-unasoc]');
+        if (q) { if (!confirm('¿Quitar esta recepción del pedido? Vuelve a quedar como pendiente.')) return; enqueue('pedido_recepciones', { recepcion_id: q.dataset.unasoc, pedido_id: '', sucursal: user.n, created_at: new Date().toISOString() }); S.links.push({ recepcion_id: q.dataset.unasoc, pedido_id: '', sucursal: user.n }); render(); return }
+        const c = e.target.closest('[data-pclose]');
+        if (c) { const a = c.dataset.pclose;
+          if (a === 'open') { S.closing = o.id; S.closeTxt = ''; render(); return }
+          if (a === 'cancel') { S.closing = null; render(); return }
+          if (a === 'ok') { const m = (S.closeTxt || '').trim(); if (m.length < CLOSE_MIN) return;
+            const row = { ...o }; delete row.rec; row.estado = 'cerrado'; row.detalle = { ...(o.detalle || {}), cierre: { motivo: m, por: user.n, fecha: new Date().toISOString(), faltaban: g.left } };
+            enqueue('pedidos', row); S.ords = (S.ords || []).filter(x => x.id !== o.id); S.closing = null; S.closeTxt = ''; setLink(null); render(); return } }
+        const b = e.target.closest('[data-asoc]'); if (!b) return; b.disabled = true;
+        enqueue('pedido_recepciones', { recepcion_id: b.dataset.asoc, pedido_id: o.id, sucursal: user.n, created_at: new Date().toISOString() });
+        S.links.push({ recepcion_id: b.dataset.asoc, pedido_id: o.id, sucursal: user.n }); render() };
+      // Guía: propone el próximo producto que falta de esta sección y su peso esperado.
+      const nx = g.its.findIndex((x, i) => x.sec === sk && units(x, g.G[i]) < x.n);
+      if (nx >= 0) { const it = g.its[nx];
+        if (sk === 'c') { const p = document.getElementById('prod');
+          if (p && !document.getElementById('pr').value) {
+            if ([...p.options].some(op => op.value === it.prod) && p.value !== it.prod) { p.value = it.prod; p.dispatchEvent(new Event('change')) }
+            if (it.kg) ['pr', 'pe'].forEach(i => { const e = document.getElementById(i); if (e) e.placeholder = 'esperado ≈ ' + nf(it.kg) }) }
+        } else { const p = document.getElementById('ep'), k = document.getElementById('ekg');
+          if (p && k && !k.value) { if (it.prod[0] !== '*' && [...p.options].some(op => op.value === it.prod) && p.value !== it.prod) { p.value = it.prod; p.dispatchEvent(new Event('change')) }
+            if (it.kg) k.placeholder = 'esperado ≈ ' + nf(it.kg) + ' kg por caja' } }
       }
     }
     box.onclick = e => { const t = e.target.closest('[data-lk],[data-unlk]'); if (!t) return;
@@ -229,15 +281,18 @@
   // Cuando aparece el registro nuevo, se lo asocia al pedido elegido en la tabla pedido_recepciones.
   document.addEventListener('submit', e => {
     try {
-      if (!user || user.role !== 'suc' || e.target.id !== 'f' || editId) return;
+      if (!user || user.role !== 'suc') return;
+      const sk = e.target.id === 'f' ? 'c' : e.target.id === 'fE' ? 'e' : null; if (!sk || (sk === 'c' ? editId : editE)) return;
       const v = link(); if (!v || v === 'none') return;
-      S.pend = { v, ids: new Set(all().map(r => r.id)), prod: (document.getElementById('prod') || {}).value, kg: num((document.getElementById('pe') || {}).value), t: Date.now() };
+      S.pend = sk === 'c' ? { sk, v, ids: new Set(all().map(r => r.id)), prod: (document.getElementById('prod') || {}).value, kg: num((document.getElementById('pe') || {}).value), t: Date.now() }
+        : { sk, v, ids: new Set(allE().map(r => r.id)), prod: (document.getElementById('ep') || {}).value, kg: num((document.getElementById('ekg') || {}).value), t: Date.now() };
     } catch (err) { }
   }, true);
   function catchSaved() {
     if (!S.pend || !user || user.role !== 'suc') return;
     if (Date.now() - S.pend.t > 120000) { S.pend = null; return }
-    const nr = all().find(r => !S.pend.ids.has(r.id) && r.producto === S.pend.prod && Math.abs(+r.peso_real - S.pend.kg) < 0.05);
+    const nr = S.pend.sk === 'e' ? allE().find(r => !S.pend.ids.has(r.id) && (S.pend.prod === '__o' || r.producto === S.pend.prod) && Math.abs(+r.peso - S.pend.kg) < 0.05)
+      : all().find(r => !S.pend.ids.has(r.id) && r.producto === S.pend.prod && Math.abs(+r.peso_real - S.pend.kg) < 0.05);
     if (!nr) return;
     enqueue('pedido_recepciones', { recepcion_id: nr.id, pedido_id: S.pend.v, sucursal: user.n, created_at: new Date().toISOString() });
     S.pend = null;
