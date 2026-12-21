@@ -624,7 +624,7 @@ function viewArchivos(){const dat=viewDatos(),cos=viewCostos(),F=[
   ['Ventas diarias por corte y sucursal','data_64.xlsx',imp.series?`${dshow(imp.from)} al ${dshow(imp.to)} · ${fmt(imp.rows)} ventas`:'–',!!imp.series,'Pronóstico de venta, atípicos, día de la semana'],
   ['Precios de venta y costos',(imp.priceLog[0]||{}).file||'data_62.xlsx',imp.priceLog[0]?'Última carga '+imp.priceLog[0].t.slice(0,10)+(imp.priceLog[0].n?' · '+imp.priceLog[0].n+' precios':''):'–',true,'Precio de cada corte, costeo'],
   ['Rendimiento de la media res y familias','Sheet "Cálculos rendimiento de media res"','Desposte Arenales 28/11 · 87,9 kg',true,'Cuántos kg de cada corte da cada compra'],
-  ['Control de recepción (pesos reales)','Directo de la app de recepciones (Carnicería y Envasados al vacío), sin subir archivo','12/11 al 08/12 · 151 recepciones',true,'Peso real por unidad y merma de recepción'],
+  ['Control de recepción (pesos reales)','Directo de la app de recepciones (Carnicería y Envasados al vacío), sin subir archivo',RECDAY?(()=>{const k=Object.keys(RECDAY).sort(),n=Object.values(RECDAY).reduce((a,b)=>a+b,0);return k.length?dshow(k[0])+' al '+dshow(k[k.length-1])+' · '+n+' recepciones':'Sin recepciones en los últimos 60 días'})():'12/11 al 08/12 · 151 recepciones',true,'Peso real por unidad y merma de recepción'],
   ['Precio de la caja de bife angosto envasado','—','—',false,'Hoy usa $17.000/kg provisorio'],
   ['Desposte de un parrillero, codillo y cuarto comprados','—','—',false,'Confirmar que rinden igual que dentro de la media res'],
   ['Más despostes de media res para promediar','—','—',false,'Hoy hay uno solo (Arenales 28/11)'],
@@ -632,19 +632,19 @@ function viewArchivos(){const dat=viewDatos(),cos=viewCostos(),F=[
   ['Vida útil confirmada por corte','Se carga en Parámetros','—',false,'Hoy son valores sugeridos']];
   return `<div class="hero"><div><h2>Archivos</h2><p class="note">Qué información está cargada, de dónde sale y qué falta.</p></div></div><div class="dash">
   ${pickSec(dat,['Importar ventas']).replace('<section class="card">','<section class="card" style="grid-column:1/-1">')}
-  <section class="card" style="grid-column:1/-1">${(()=>{const REC={"12/11":5,"13/11":10,"14/11":4,"16/11":9,"17/11":3,"18/11":2,"19/11":6,"20/11":15,"23/11":6,"24/11":8,"25/11":3,"26/11":6,"27/11":11,"30/11":10,"01/12":4,"02/12":4,"03/12":15,"04/12":14,"05/12":2,"07/12":6,"08/12":8};
-    const today=new Date();today.setHours(0,0,0,0);const from=new Date(2026,10,12),days=[];for(let d=new Date(today);d>=from;d.setDate(d.getDate()-1))days.push(new Date(d));
-    const vset=new Set(imp.days||[]),recEnd=new Date(2026,11,8),preEnd=new Date(2026,11,8);
+  <section class="card" style="grid-column:1/-1">${(()=>{const REC0={"12/11":5,"13/11":10,"14/11":4,"16/11":9,"17/11":3,"18/11":2,"19/11":6,"20/11":15,"23/11":6,"24/11":8,"25/11":3,"26/11":6,"27/11":11,"30/11":10,"01/12":4,"02/12":4,"03/12":15,"04/12":14,"05/12":2,"07/12":6,"08/12":8};
+    const today=new Date();today.setHours(0,0,0,0);const REC=RECDAY?Object.fromEntries(Object.entries(RECDAY).map(([k,n])=>[k.slice(8,10)+'/'+k.slice(5,7),n])):REC0;const from=new Date(Math.max(+new Date(2026,10,12),+today-59*864e5)),days=[];for(let d=new Date(today);d>=from;d.setDate(d.getDate()-1))days.push(new Date(d));
+    const vset=new Set(imp.days||[]),recEnd=RECDAY?today:new Date(2026,11,8),preEnd=new Date(2026,11,8);
     const cell=(k,t)=>`<td><span class="fx ${k}">${k==='ok'?'✓ ':k==='no'?'! ':''}${t}</span></td>`;
     const rows=days.map(d=>{const k=dkey(d),dd=dshow(k),isT=+d===+today;
       const ven=vset.has(k)?cell('ok','Cargado'):cell('no',isT?'Día en curso':'Falta cargar');
-      const rec=REC[dd]?cell('ok','Cargado · '+REC[dd]):d<=recEnd?cell('na','Sin recepciones'):cell('no','Falta cargar');
+      const rec=REC[dd]?cell('ok','Cargado · '+REC[dd]):RECDAY?(d.getDay()===0?cell('na','Sin recepciones'):cell('na',isT?'Todavía no':'Sin recepciones')):d<=recEnd?cell('na','Sin recepciones'):cell('no','Falta cargar');
       const pl=(imp.priceLog||[]).filter(x=>x.d===k),pre=pl.length?cell('ok','Cargado'+(pl[0].n?' · '+pl[0].n+' precios':'')):cell('na','Sin carga');
       return `<tr class="${d.getDay()===0?'dom':''}"><td><b>${WDS[d.getDay()]} ${dd}</b></td>${ven}${rec}${pre}</tr>`}).join('');
     const miss=d=>days.filter(x=>x).length;
     return `<div class="fsh"><h3>Información cargada por día</h3><span class="mute small">Del ${dshow(dkey(from))} a hoy · lo más reciente arriba</span></div>
     <div class="fxk"><span class="fx ok">✓ Cargado</span><span class="fx no">! Falta cargar</span><span class="fx na">Sin datos ese día (no corresponde)</span></div>
-    <div class="fxs"><table class="fxt"><thead><tr><th>Día</th><th>Ventas<small>data_64.xlsx</small></th><th>Recepción (pesos reales)<small>directo de la app de recepciones</small></th><th>Precios de venta y costos<small>el día que se cargaron</small></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="fxs"><table class="fxt"><thead><tr><th>Día</th><th>Ventas<small>data_64.xlsx</small></th><th>Recepción (pesos reales)<small>${RECDAY?'leído de la app de recepciones':'directo de la app de recepciones'}</small></th><th>Precios de venta y costos<small>el día que se cargaron</small></th></tr></thead><tbody>${rows}</tbody></table></div>
     <h4 style="margin:16px 0 8px">Datos que no van por día y faltan</h4><div class="fxm">${F.filter(f=>!f[3]).map(f=>`<span class="fx no" title="${esc(f[4])}">! ${f[0]}</span>`).join('')}</div>`})()}</section>
 ${pesosCard()}
 ${priceHist()}
@@ -1066,7 +1066,8 @@ const DB={ok:false,cfg:null};
 if(INAPP){ask({need:'cfg'});ask({need:'ords'})}
 
 // Pesos reales: se piden a la app, que los calcula con las recepciones guardadas en la base.
-addEventListener('message',e=>{if(e.source!==parent||!e.data||!e.data.cvrecep)return;try{const R=e.data.cvrecep.stats;let any=0;
+let RECDAY=null,RECSINCE=null;
+addEventListener('message',e=>{if(e.source!==parent||!e.data||!e.data.cvrecep)return;try{if(e.data.cvrecep.byDay){RECDAY=e.data.cvrecep.byDay;RECSINCE=e.data.cvrecep.since||null;render()}const R=e.data.cvrecep.stats||{};let any=0;
  for(const id in R){const o=OPT.find(x=>x.id===id),r=R[id];if(!o||!(r.kg>0)||r.n<3)continue;r.src='app';const f=r.kg/o.kg;o.kg=r.kg;for(const k in o.y)o.y[k]*=f;if(o.id==='mr')PELLA_KG*=f;o.fx=r.n>=5&&r.mer>0?1/(1-r.mer/100):1;o.useful=Object.values(o.y).reduce((a,b)=>a+b,0);RECEP[id]=r;any++}
  if(any){const d=x=>x?x.slice(8,10)+'/'+x.slice(5,7)+'/'+x.slice(0,4):'';RECEP_SRC='Recepciones guardadas en la app, del '+d(e.data.cvrecep.desde)+' al '+d(e.data.cvrecep.hasta)+', todas las sucursales (Carnicería).';render()}}catch(err){}});
 if(new URLSearchParams(location.search).get('role'))try{parent.postMessage({cvp:1,need:'recep'},'*')}catch(e){}

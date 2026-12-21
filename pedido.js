@@ -152,14 +152,15 @@
     if (!ON) return null;
     const since = new Date(Date.now() - RDAYS * 864e5).toISOString().slice(0, 10);
     const rows = await api(`recepciones?select=producto,peso_remito,peso_real,f_recepcion&f_recepcion=gte.${since}&limit=5000`);
-    const g = {};
+    const g = {}, byDay = {};
+    rows.forEach(r => { if (r.f_recepcion) { const k = String(r.f_recepcion).slice(0, 10); byDay[k] = (byDay[k] || 0) + 1 } });
     rows.forEach(r => { const id = RMAP[r.producto], real = +r.peso_real, rem = +r.peso_remito; if (!id || !(real > 0)) return;
       (g[id] = g[id] || []).push({ real, rem, d: r.f_recepcion }) });
     const out = {}; let d0 = null, d1 = null;
     for (const id in g) { const L = g[id], R = L.map(x => x.real), M = L.filter(x => x.rem > 0).map(x => (x.rem - x.real) / x.real * 100);
       L.forEach(x => { if (x.d) { if (!d0 || x.d < d0) d0 = x.d; if (!d1 || x.d > d1) d1 = x.d } });
       out[id] = { kg: R.reduce((a, b) => a + b, 0) / R.length, n: R.length, mn: Math.min(...R), mx: Math.max(...R), mer: M.length ? M.reduce((a, b) => a + b, 0) / M.length : 0 } }
-    return Object.keys(out).length ? { stats: out, desde: d0, hasta: d1 } : null;
+    return { stats: out, desde: d0, hasta: d1, byDay, since };
   }
   // Pedidos guardados para mostrar en la vista del pedido: el administrador ve todos; la sucursal, los suyos.
   async function sendOrds(post) {
