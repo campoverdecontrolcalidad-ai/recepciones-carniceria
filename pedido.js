@@ -6,7 +6,7 @@
 // Reglas:
 //  - Si algo de este archivo falla, la app sigue funcionando como hoy (todo va en try/catch).
 //  - La recepción nunca se traba: sin internet o sin pedidos, se carga como siempre.
-//  - Lee y escribe solo tablas nuevas (pedidos, pedido_recepciones). Las recepciones solo se leen.
+//  - Lee y escribe solo tablas nuevas (pedidos, pedido_recepciones, pedido_config). Las recepciones solo se leen.
 (function () {
   const ON = !!(CONFIG && CONFIG.SUPABASE_URL);
   const DAYS = 14;                       // pedidos de los últimos 14 días se ofrecen al recibir
@@ -47,7 +47,7 @@
   async function api(path, opt) {
     const r = await fetch(B + '/' + path, { ...(opt || {}), headers: { ...HD, ...((opt && opt.headers) || {}) } });
     if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 120));
-    return r.status === 204 ? null : r.json();
+    const t = r.status === 204 ? '' : await r.text(); return t ? JSON.parse(t) : null;
   }
   // Pedidos emitidos de la sucursal y sus recepciones asociadas. Si falla, se usa lo último guardado en el equipo.
   async function load(force) {
@@ -67,15 +67,26 @@
   }
   // Cola de cosas para guardar (asociaciones y pedidos emitidos). Se reintenta sola, como las recepciones.
   const queue = () => get('ped_q') || [];
+  const KEYS = { pedidos: 'id', pedido_recepciones: 'recepcion_id', pedido_config: 'key' };
+  const idOf = it => it.t + ':' + (it.row[KEYS[it.t]] || '');
+  // Cada cosa se guarda por separado: si una falla (por ejemplo, falta una tabla), las demás se guardan igual.
   async function flush() {
     const q = queue(); if (!q.length) return;
+    let err = null;
     for (const it of q) {
-      await api(it.t + '?on_conflict=' + (it.t === 'pedidos' ? 'id' : 'recepcion_id'), { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(it.row) });
-      put('ped_q', queue().filter(x => x.row.id !== it.row.id || x.row.recepcion_id !== it.row.recepcion_id));
-      if (it.t === 'pedido_recepciones' && !S.links.some(l => l.recepcion_id === it.row.recepcion_id)) S.links.push(it.row);
+      try {
+        try { await api(it.t + '?on_conflict=' + KEYS[it.t], { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(it.row) }) }
+        catch (e) { // base sin las columnas nuevas del pedido: se guarda igual, sin el detalle
+          if (it.t === 'pedidos' && 'detalle' in it.row && /detalle/.test(e.message)) { const r = { ...it.row }; delete r.detalle; await api('pedidos?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(r) }) }
+          else throw e
+        }
+        put('ped_q', queue().filter(x => idOf(x) !== idOf(it) || (x.t === 'pedido_config' && x.row.updated_at !== it.row.updated_at)));
+        if (it.t === 'pedido_recepciones' && !S.links.some(l => l.recepcion_id === it.row.recepcion_id)) S.links.push(it.row);
+      } catch (e) { err = e }
     }
+    if (err) throw err;
   }
-  function enqueue(t, row) { put('ped_q', [...queue(), { t, row }]); flush().catch(() => { }) }
+  function enqueue(t, row) { const it = { t, row }; put('ped_q', [...queue().filter(x => !(t === 'pedido_config' && idOf(x) === idOf(it))), it]); return flush().catch(() => { }) }
 
   // ---------- Qué llegó de cada pedido (sale de las recepciones de la sucursal)
   function itemsOf(o) {
@@ -150,14 +161,29 @@
       out[id] = { kg: R.reduce((a, b) => a + b, 0) / R.length, n: R.length, mn: Math.min(...R), mx: Math.max(...R), mer: M.length ? M.reduce((a, b) => a + b, 0) / M.length : 0 } }
     return Object.keys(out).length ? { stats: out, desde: d0, hasta: d1 } : null;
   }
+  // Pedidos guardados para mostrar en la vista del pedido: el administrador ve todos; la sucursal, los suyos.
+  async function sendOrds(post) {
+    if (!ON || !user) return;
+    const k = 'ped_allords_' + user.n;
+    try {
+      const w = user.role === 'adm' ? '' : '&sucursal=eq.' + encodeURIComponent(user.n);
+      const r = await api('pedidos?select=*' + w + '&order=created_at.desc&limit=400');
+      put(k, r); post({ cvords: r });
+    } catch (e) { const c = get(k); if (c) post({ cvords: c }) }
+  }
   // Mensajes del pedido (alto de la página y pedidos emitidos)
   addEventListener('message', e => {
     const f = document.getElementById('pedFr'); if (!f || e.source !== f.contentWindow || !e.data || !e.data.cvp) return;
     if (e.data.h) f.style.height = Math.max(600, e.data.h) + 'px';
     if (e.data.need === 'recep') { recepStats().then(r => { if (r) f.contentWindow.postMessage({ cvrecep: r }, '*') }).catch(() => { }); return }
+    const post = m => { try { f.contentWindow.postMessage(m, '*') } catch (er) { } };
+    if (e.data.need === 'cfg') { if (ON) api('pedido_config?select=key,value,updated_at').then(r => { put('ped_cfg', r); post({ cvcfg: r }) }).catch(() => { const c = get('ped_cfg'); if (c) post({ cvcfg: c }) }); return }
+    if (e.data.need === 'ords') { sendOrds(post); return }
+    if (e.data.save) { const v = e.data.save; if (ON && user && user.role === 'adm' && v.key) enqueue('pedido_config', { key: v.key, value: v.value, updated_at: new Date().toISOString(), updated_by: user.n }); return }
     const o = e.data.emit; if (!o || !user || user.role !== 'suc' || o.s !== user.n || !ON) return;
-    enqueue('pedidos', { id: uid(), sucursal: user.n, dia_recepcion: o.desde || null, dias: o.dias || null, estado: 'emitido', creado_por: user.n,
-      items: (o.rows || []).map(x => ({ tipo: x.kind, n: x.n, nombre: x.name, kg: x.kg, motivo: x.w || '', sugerido: x.sug ?? null, real: x.real ?? null })), created_at: new Date().toISOString() });
+    enqueue('pedidos', { id: o.id || uid(), detalle: o.det || null, sucursal: user.n, dia_recepcion: o.desde || null, dias: o.dias || null, estado: 'emitido', creado_por: user.n,
+      items: (o.rows || []).map(x => ({ tipo: x.kind, n: x.n, nombre: x.name, kg: x.kg, motivo: x.w || '', sugerido: x.sug ?? null, real: x.real ?? null })), created_at: new Date().toISOString() })
+      .then(() => sendOrds(m => { try { f.contentWindow.postMessage(m, '*') } catch (er) { } }));
     S.at = 0;
   });
 

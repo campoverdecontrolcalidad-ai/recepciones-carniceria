@@ -297,7 +297,8 @@ const hz=c=>{const v=vuOf(c);return v?Math.min(st.days,v):st.days};
 const maxDays=c=>{const v=vuOf(c);return v?v:P.limit*st.days};
 const initVU=()=>C.forEach(c=>{if(VU[c.id]==null){VU[c.id]=c.fam==='Envasados'||/Env$/.test(c.id)?30:c.id==='picada'?1:5;VUS[c.id]='sug'}});
 const P={deb:100,days:30,margin:15,bySuc:{Independencia:'',Arenales:'',Paunero:'','San Martín':''},limit:2,hold:10,cap:0,src:'Export del sistema desde el 9/11/2026 · 30 días, sin fecha por fila'};
-const hist=[{t:'01/12/2026 09:10',u:'Administrador',c:'Margen de seguridad general',a:'10 %',n:'15 %'}];
+const INAPP=!!new URLSearchParams(location.search).get('role');
+const hist=INAPP?[]:[{t:'01/12/2026 09:10',u:'Administrador',c:'Margen de seguridad general',a:'10 %',n:'15 %'}];
 const reg=[];
 const imp={rows:0,from:null,to:null,unk:[],anom:[],special:[],series:null,price:{},files:[]};
 const PAT=[1.2,4.5,0.6,3.2,8.5,2.1,5.2,1.6,9.5,0.9,3.6,2.6,1.1,7,4.1,0.4,2.9,6.4,1.8,3.3,10,2.2,0.7,4.8,5.5];
@@ -577,7 +578,7 @@ function viewTablero(){const s=st.role,mine=reg.filter(r=>r.s===s),red=C.filter(
   <section class="card"><h3>Cortes en rojo hoy</h3><div class="env">${red.length?red.map(c=>`<span class="pill"><i style="width:9px;height:9px;border-radius:50%;background:var(--r)"></i>${esc(c.name)}</span>`).join(''):'<span class="mute">Ninguno</span>'}</div></section>
   <section class="card" style="grid-column:1/-1"><h3>Mis pedidos</h3>${regTable(mine)}</section></div>`}
 // Pedidos por día de cada semana: ejemplo de las últimas semanas + los emitidos en esta sesión. Cada pedido tiene un número único.
-const SAMPLE_ORD=(()=>{const out=[];let n=1001;const base=new Date(2026,10,16);const pat={Independencia:[1,1,0,1,1,1,0],Arenales:[1,0,1,0,1,1,0],Paunero:[0,1,0,1,0,1,0],'San Martín':[1,0,0,1,0,1,0]};for(let w=0;w<4;w++)for(let d=0;d<7;d++){const dt=new Date(base);dt.setDate(base.getDate()+w*7+d);const td=new Date();td.setHours(0,0,0,0);if(dt>=td)continue;SUC.forEach((x,i)=>{if(pat[x][(d+w*i)%7])out.push({n:n++,s:x,d:dt,sample:true,p:['Media res + Asado c/ entraña y vacío','2 × Media res + Caja entraña envasada 20 kg','Media res + Cuarto','Parrillero + Cuarto'][(d+i+w)%4]})})}return out})();
+const SAMPLE_ORD=INAPP?[]:(()=>{const out=[];let n=1001;const base=new Date(2026,10,16);const pat={Independencia:[1,1,0,1,1,1,0],Arenales:[1,0,1,0,1,1,0],Paunero:[0,1,0,1,0,1,0],'San Martín':[1,0,0,1,0,1,0]};for(let w=0;w<4;w++)for(let d=0;d<7;d++){const dt=new Date(base);dt.setDate(base.getDate()+w*7+d);const td=new Date();td.setHours(0,0,0,0);if(dt>=td)continue;SUC.forEach((x,i)=>{if(pat[x][(d+w*i)%7])out.push({n:n++,s:x,d:dt,sample:true,p:['Media res + Asado c/ entraña y vacío','2 × Media res + Caja entraña envasada 20 kg','Media res + Cuarto','Parrillero + Cuarto'][(d+i+w)%4]})})}return out})();
 let ORDN=SAMPLE_ORD.length+1001;
 function ordersWeek(){const all=[...SAMPLE_ORD,...reg.map(r=>({n:r.n,s:r.s,d:r.dt||new Date(),p:r.p,r}))],mon=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x},key=d=>d.toDateString();
   const weeks=(()=>{const L=[...new Set(all.map(o=>key(mon(o.d))))].map(k=>new Date(k)).sort((a,b)=>a-b),hoy=mon(new Date()),w=new Date(L.length&&L[0]<hoy?L[0]:hoy),out=[];while(w<=hoy){out.push(new Date(w));w.setDate(w.getDate()+7)}return out})(),wl=w=>{const e=new Date(w);e.setDate(w.getDate()+6);return `${dshow(dkey(w))} al ${dshow(dkey(e))}`};
@@ -839,7 +840,7 @@ main.addEventListener('click',e=>{const t=e.target.closest('button,[data-c],[dat
   else if(t.dataset.step){const id=t.dataset.step;stock[s][id]=Math.max(0,stock[s][id]+ +t.dataset.d);st.choice=0,st.cq=null;render();document.getElementById('s-'+id)?.focus()}
   else if(t.dataset.c){st.sel=t.dataset.c;render()}
   else if(t.dataset.rec){const r=reg[+t.dataset.rec];$('#recp').textContent=r.s+' · '+r.p+' · '+r.t;$('#recf').dataset.i=t.dataset.rec;$('#r-kg').value='';$('#r-cost').value='';$('#dlg').hidden=false;$('#r-kg').focus()}
-  else if(t.id==='ok'){if(t.disabled)return;const fuera=st.choice!==0||!!st.cq;const top=search(s),r=pickOf(s,top);if(emMissing(r.q,top[0].q)){toast('Falta el motivo en alguna fila');return}const wl=emRows(r.q,top[0].q).filter(x=>x.kind!=='sug').map(x=>{const k=x.j+(x.kind==='quita'?'q':''),v=st.whyRow[k];return `${x.kind==='quita'?'−':'+'}${x.n} ${OPT[x.j].name}: ${v==='Otro'?'Otro ('+st.whyRow[k+'t']+')':v}`});const rws=emRows(r.q,top[0].q).map(x=>{const k=x.j+(x.kind==='quita'?'q':''),v=st.whyRow[k];return {kind:x.kind,n:x.n,name:OPT[x.j].name,kg:x.n*OPT[x.j].kg,sug:top[0].q[x.j]||0,real:r.q[x.j]||0,w:x.kind==='sug'?'':(v==='Otro'?'Otro: '+st.whyRow[k+'t']:v)}}),decL=C.filter(c=>st.dec[s+'|'+c.id]&&status(c,s,stk(s,c.id)+(r.add[c.id]||0))==='b').map(c=>({name:c.name,kg:stk(s,c.id)+(r.add[c.id]||0)-fc(c,s,st.days),d:{transferir:'Transferir',picada:'A picada',conservar:'Conservar'}[st.dec[s+'|'+c.id]]})).sort((a,b)=>b.kg-a.kg);reg.unshift({dias:st.days,desde:(()=>{const t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()+(st.start-t.getDay()+7)%7);return t})(),cub:(()=>{const t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()+(st.start-t.getDay()+7)%7+st.days-1);return t})(),stkT:C.reduce((a,c)=>a+stk(s,c.id),0),n:ORDN++,dt:new Date(),t:now(),s,p:comboName(r.q),ok:st.choice===0,extra:rws.some(x=>x.kind==='extra'),rows:rws,sq:top[0].q.slice(),rq:r.q.slice(),dec:decL,rng:rangoTxt(),c:r.cost,w:wl.join(' · ')});st.whyRow={};toast('Pedido N.º '+reg[0].n+' de '+s+' emitido');st.choice=0,st.cq=null;st.view='antes';st.started=false;st.dec={};render();scrollTo(0,0)}
+  else if(t.id==='ok'){if(t.disabled)return;const fuera=st.choice!==0||!!st.cq;const top=search(s),r=pickOf(s,top);if(emMissing(r.q,top[0].q)){toast('Falta el motivo en alguna fila');return}const wl=emRows(r.q,top[0].q).filter(x=>x.kind!=='sug').map(x=>{const k=x.j+(x.kind==='quita'?'q':''),v=st.whyRow[k];return `${x.kind==='quita'?'−':'+'}${x.n} ${OPT[x.j].name}: ${v==='Otro'?'Otro ('+st.whyRow[k+'t']+')':v}`});const rws=emRows(r.q,top[0].q).map(x=>{const k=x.j+(x.kind==='quita'?'q':''),v=st.whyRow[k];return {kind:x.kind,n:x.n,name:OPT[x.j].name,kg:x.n*OPT[x.j].kg,sug:top[0].q[x.j]||0,real:r.q[x.j]||0,w:x.kind==='sug'?'':(v==='Otro'?'Otro: '+st.whyRow[k+'t']:v)}}),decL=C.filter(c=>st.dec[s+'|'+c.id]&&status(c,s,stk(s,c.id)+(r.add[c.id]||0))==='b').map(c=>({name:c.name,kg:stk(s,c.id)+(r.add[c.id]||0)-fc(c,s,st.days),d:{transferir:'Transferir',picada:'A picada',conservar:'Conservar'}[st.dec[s+'|'+c.id]]})).sort((a,b)=>b.kg-a.kg);reg.unshift({dias:st.days,desde:(()=>{const t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()+(st.start-t.getDay()+7)%7);return t})(),cub:(()=>{const t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()+(st.start-t.getDay()+7)%7+st.days-1);return t})(),stkT:C.reduce((a,c)=>a+stk(s,c.id),0),id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)),n:INAPP?'':ORDN++,dt:new Date(),t:now(),s,p:comboName(r.q),ok:st.choice===0,extra:rws.some(x=>x.kind==='extra'),rows:rws,sq:top[0].q.slice(),rq:r.q.slice(),dec:decL,rng:rangoTxt(),c:r.cost,w:wl.join(' · ')});st.whyRow={};toast(INAPP?'Pedido de '+s+' emitido':'Pedido N.º '+reg[0].n+' de '+s+' emitido');st.choice=0,st.cq=null;st.view='antes';st.started=false;st.dec={};render();scrollTo(0,0)}
 });
 main.addEventListener('input',e=>{if(e.target.id!=='q')return;st.q=e.target.value;const q=norm(st.q);let any=false;document.querySelectorAll('.rows2 .row[data-n],.rows2 .fr[data-n]').forEach(r=>{const ok=!q||r.dataset.n.includes(q);r.hidden=!ok;if(ok)any=true});const n=document.getElementById('qnone');if(n)n.hidden=any});
 main.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('path[data-c]')){e.preventDefault();st.sel=e.target.dataset.c;render()}});
@@ -853,9 +854,9 @@ main.addEventListener('change',async e=>{const t=e.target,s=curSuc();if(t.datase
   else if(t.id==='file'&&t.files.length){const fs=[...t.files];$('#impmsg').innerHTML='<p class="note">Leyendo '+fs.length+' archivo(s)…</p>';
     try{const sheets=[];for(const f of fs){if(/\.csv$/i.test(f.name)){const txt=await f.text(),h=txt.split('\n')[0],sep=(h.match(/;/g)||[]).length>(h.match(/,/g)||[]).length?';':',';sheets.push(txt.split(/\r?\n/).filter(Boolean).map(l=>l.split(sep).map(x=>x.replace(/^"|"$/g,''))))}
       else{if(!window.XLSX)throw new Error('No se pudo cargar el lector de Excel. Probá con CSV.');const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});sheets.push(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''}))}}
-      ingest(fs.map(f=>f.name),...sheets);initStock();toast('Ventas importadas');render()}catch(err){$('#impmsg').innerHTML='<p class="alert" style="margin:12px 0 0">'+esc(err.message)+'</p>'}}
-  else if(t.dataset.an){imp.anom[+t.dataset.an].act=t.value;applyImport();render()}
-  else if(t.dataset.sp){imp.special[+t.dataset.sp].act=t.value;applyImport();render()}
+      ingest(fs.map(f=>f.name),...sheets);initStock();saveVentas();toast('Ventas importadas');render()}catch(err){$('#impmsg').innerHTML='<p class="alert" style="margin:12px 0 0">'+esc(err.message)+'</p>'}}
+  else if(t.dataset.an){imp.anom[+t.dataset.an].act=t.value;applyImport();saveVentas();render()}
+  else if(t.dataset.sp){imp.special[+t.dataset.sp].act=t.value;applyImport();saveVentas();render()}
   else if(t.dataset.picw){const k=t.dataset.picw,v=parse(t.value);if(v>0){const old=PIC[k];PIC[k]=k==='cmax'?Math.round(v):v;SUC.forEach(x=>{stock[x].picada=picKg(x)});hist.unshift({t:now(),u:'Administrador',c:'Picada: '+({b:'peso bandeja',c:'peso cunita',cmax:'máximo de cunitas'})[k],a:String(old),n:String(PIC[k])});toast('Cambio guardado')}render();return}
   else if(t.dataset.pw){const id=t.dataset.pw,old=PW[id]?fmt(PW[id],2)+' kg':'en kg',v=parse(t.value);if(v>0){PW[id]=v;syncU(id)}else delete PW[id];hist.unshift({t:now(),u:'Administrador',c:'Peso por unidad '+CI[id].name,a:old,n:PW[id]?fmt(PW[id],2)+' kg':'se carga en kg'});toast('Cambio guardado');render()}
   else if(t.dataset.pmax){const o=OPT[+t.dataset.pmax],old=o.max;o.max=Math.max(0,Math.round(parse(t.value)));hist.unshift({t:now(),u:'Administrador',c:'Máximo por pedido '+o.name,a:String(old),n:String(o.max)});toast('Cambio guardado');render()}
@@ -1022,7 +1023,37 @@ button.onum{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:700}
 (function(){const r=new URLSearchParams(location.search).get('role');if(r){const sel=document.getElementById('role');if([...sel.options].some(o=>o.value===r)){sel.value=r;sel.dispatchEvent(new Event('change'))}document.querySelector('.top .who').style.display='none';document.documentElement.classList.add('inapp')}
  const tell=()=>{try{parent.postMessage({cvp:1,h:Math.ceil(document.documentElement.scrollHeight)},'*')}catch(e){}};new ResizeObserver(tell).observe(document.body);addEventListener('load',tell);tell()})();
 // Cuando se emite un pedido, se avisa a la app para que lo guarde (tabla pedidos) y aparezca al recibir.
-try{const u0=reg.unshift.bind(reg);reg.unshift=function(o){const r=u0(o);try{const d=o.desde instanceof Date?o.desde:null;parent.postMessage({cvp:1,emit:{s:o.s,dias:o.dias,desde:d?d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'):null,rows:o.rows}},'*')}catch(e){}return r}}catch(e){}
+try{const u0=reg.unshift.bind(reg);reg.unshift=function(o){const r=u0(o);try{const d=o.desde instanceof Date?o.desde:null;parent.postMessage({cvp:1,emit:{id:o.id,s:o.s,dias:o.dias,desde:d?d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'):null,rows:o.rows,det:JSON.parse(JSON.stringify(o))}},'*')}catch(e){}return r}}catch(e){}
+
+// ---- Datos guardados en la base (los pide y los guarda la app de recepciones; este archivo no habla con la base)
+const ask=m=>{try{parent.postMessage(Object.assign({cvp:1},m),'*')}catch(e){}};
+const h0=Array.prototype.unshift;
+function cfgSnap(){const p={...P};delete p.src;return {P:p,PREF,PW,PIC,VU,VUS,PSALE,opt:Object.fromEntries(OPT.map(o=>[o.id,{price:o.price,max:o.max}])),hist:hist.slice(0,300)}}
+function ventasSnap(){if(!imp.series)return null;return {days:imp.days,ser:imp.series,hrs:imp.hrs,files:imp.files,rows:imp.rows,unk:imp.unk,price:imp.price,anom:imp.anom.map(a=>[a.id+'|'+a.s+'|'+a.type,a.act]),special:imp.special.map(x=>[x.s+'|'+x.i,x.act])}}
+let svT=null;function saveCfg(){if(!INAPP||st.role!=='admin')return;clearTimeout(svT);svT=setTimeout(()=>ask({save:{key:'ajustes',value:JSON.parse(JSON.stringify(cfgSnap()))}}),600)}
+function saveVentas(){if(!INAPP||st.role!=='admin')return;const v=ventasSnap();if(v)ask({save:{key:'ventas',value:JSON.parse(JSON.stringify(v))}})}
+hist.unshift=function(...a){const r=h0.apply(hist,a);saveCfg();return r};
+function applyVentas(v){if(!v||!v.days||!v.ser)return;Object.assign(imp.price,v.price||{});ingestSeries({days:v.days,ser:v.ser,hrs:v.hrs||{}},{files:v.files||[],rows:v.rows||0,unk:v.unk||[]});
+  const A=Object.fromEntries(v.anom||[]),Sp=Object.fromEntries(v.special||[]);imp.anom.forEach(a=>{const k=a.id+'|'+a.s+'|'+a.type;if(k in A)a.act=A[k]});imp.special.forEach(x=>{const k=x.s+'|'+x.i;if(k in Sp)x.act=Sp[k]});applyImport()}
+function applyCfg(a){if(!a)return;
+  if(a.P){const src=P.src,bs={...P.bySuc,...(a.P.bySuc||{})};Object.assign(P,a.P);P.src=src;P.bySuc=bs}
+  if(a.PREF)for(const o in a.PREF)if(PREF[o])Object.assign(PREF[o],a.PREF[o]);
+  if(a.PW){for(const k in PW)if(!(k in a.PW))delete PW[k];Object.assign(PW,a.PW);Object.keys(PW).forEach(syncU)}
+  if(a.PIC)Object.assign(PIC,a.PIC);if(a.VU)Object.assign(VU,a.VU);if(a.VUS)Object.assign(VUS,a.VUS);
+  if(a.PSALE){for(const id in a.PSALE)if(CI[id]&&!(id in PSALE0))PSALE0[id]=CI[id].price;Object.assign(PSALE,a.PSALE)}
+  if(a.opt)OPT.forEach(o=>{const x=a.opt[o.id];if(x){if(x.price>0)o.price=x.price;if(x.max!=null)o.max=x.max}});
+  if(a.hist)hist.splice(0,hist.length,...a.hist)}
+function fromRow(x){const d=x.detalle||{},dt=new Date(x.created_at||Date.now()),pd=v=>v?new Date(v):null,p2=n=>String(n).padStart(2,'0');
+  return {...d,id:x.id,n:x.numero||'',s:x.sucursal,dt,t:d.t||`${p2(dt.getDate())}/${p2(dt.getMonth()+1)}/${dt.getFullYear()} ${p2(dt.getHours())}:${p2(dt.getMinutes())}`,
+    desde:pd(d.desde)||(x.dia_recepcion?new Date(x.dia_recepcion+'T00:00'):null),cub:pd(d.cub),dias:d.dias||x.dias,
+    p:d.p||(x.items||[]).filter(i=>i.tipo!=='quita').map(i=>(i.n>1?i.n+' × ':'')+i.nombre).join(' + '),
+    rows:d.rows||(x.items||[]).map(i=>({kind:i.tipo,n:i.n,name:i.nombre,kg:i.kg,w:i.motivo,sug:i.sugerido,real:i.real})),db:1}}
+addEventListener('message',e=>{if(e.source!==parent||!e.data)return;try{
+  if(e.data.cvcfg){const m=Object.fromEntries((e.data.cvcfg||[]).map(r=>[r.key,r]));if(m.ventas)applyVentas(m.ventas.value);applyCfg(m.ajustes&&m.ajustes.value);if(!st.started)initStock();DB.cfg=m.ventas?m.ventas.updated_at:null;DB.ok=true;render()}
+  if(e.data.cvords){const rows=(e.data.cvords||[]).map(fromRow),ids=new Set(rows.map(r=>r.id)),loc=reg.filter(r=>!r.db&&!ids.has(r.id));const all=[...loc,...rows].sort((a,b)=>b.dt-a.dt);reg.splice(0,reg.length,...all);render()}
+}catch(err){console.log('pedido: datos de la base',err)}});
+const DB={ok:false,cfg:null};
+if(INAPP){ask({need:'cfg'});ask({need:'ords'})}
 
 // Pesos reales: se piden a la app, que los calcula con las recepciones guardadas en la base.
 addEventListener('message',e=>{if(e.source!==parent||!e.data||!e.data.cvrecep)return;try{const R=e.data.cvrecep.stats;let any=0;
@@ -1032,6 +1063,7 @@ if(new URLSearchParams(location.search).get('role'))try{parent.postMessage({cvp:
 </script>
 <style>
 /* Dentro de la app: sin encabezado propio, mismo fondo y mismo ancho que la app (una sola página) */
+.inapp [data-demo]{display:none!important}
 .inapp{--bg:#f1f6f2}
 .inapp,.inapp body{background:transparent!important}
 .inapp .top{position:static;background:none!important;border:0;padding:0}
