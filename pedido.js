@@ -197,6 +197,19 @@
       put(k, r); post({ cvords: r });
     } catch (e) { const c = get(k); if (c) post({ cvords: c }) }
   }
+  // Ventas diarias que carga el script de Google desde el mail de Tango (últimos 70 días).
+  async function sendVentas(post) {
+    if (!ON) return;
+    try {
+      const d0 = new Date(Date.now() - 70 * 864e5).toISOString().slice(0, 10); let out = [];
+      for (let off = 0; off < 40000; off += 1000) {
+        const r = await api('ventas_diarias?select=fecha,sucursal,articulo,kg,precio_costo,precio_venta&fecha=gte.' + d0 + '&order=fecha.asc,sucursal.asc,codigo.asc&limit=1000&offset=' + off);
+        out = out.concat(r || []); if (!r || r.length < 1000) break;
+      }
+      try { put('ped_ventas', out) } catch (e) { }
+      post({ cvventas: out });
+    } catch (e) { const c = get('ped_ventas'); if (c) post({ cvventas: c }) }
+  }
   // Mensajes del pedido (alto de la página y pedidos emitidos)
   addEventListener('message', e => {
     const f = document.getElementById('pedFr'); if (!f || e.source !== f.contentWindow || !e.data || !e.data.cvp) return;
@@ -205,6 +218,7 @@
     const post = m => { try { f.contentWindow.postMessage(m, '*') } catch (er) { } };
     if (e.data.need === 'cfg') { if (ON) api('pedido_config?select=key,value,updated_at').then(r => { put('ped_cfg', r); post({ cvcfg: r }) }).catch(() => { const c = get('ped_cfg'); if (c) post({ cvcfg: c }) }); return }
     if (e.data.need === 'ords') { sendOrds(post); return }
+    if (e.data.need === 'ventas') { sendVentas(post); return }
     if (e.data.save) { const v = e.data.save; if (ON && user && user.role === 'adm' && v.key) enqueue('pedido_config', { key: v.key, value: v.value, updated_at: new Date().toISOString(), updated_by: user.n }); return }
     const o = e.data.emit; if (!o || !user || user.role !== 'suc' || o.s !== user.n || !ON) return;
     enqueue('pedidos', { id: o.id || uid(), detalle: o.det || null, sucursal: user.n, dia_recepcion: o.desde || null, dias: o.dias || null, estado: 'emitido', creado_por: user.n,

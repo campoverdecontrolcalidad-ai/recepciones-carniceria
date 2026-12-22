@@ -734,7 +734,7 @@ const hourv=v=>{if(v instanceof Date)return v.getHours()+v.getMinutes()/60;if(ty
 function parseSheet(rows){
   const out={hasDate:false,data:[],price:{},cost:{},unk:{}};
   const hi=rows.findIndex(r=>r.some(c=>norm(c).includes('articulo')));if(hi<0)throw new Error('No encontré la columna Artículo.');
-  const H=rows[hi].map(norm),col=f=>H.findIndex(f),cA=col(h=>h.includes('articulo')),cS=col(h=>h.includes('sucursal'));
+  const H=rows[hi].map(norm),col=f=>H.findIndex(f),cA0=col(h=>h==='descripcion'||h==='descripcion articulo'),cA=cA0>=0?cA0:col(h=>h.includes('articulo')),cS=col(h=>h.includes('sucursal'));
   const fr=rows.slice(0,hi).findIndex(r=>norm(r[0])==='fecha'||r.filter(c=>toDate(c)&&!(typeof c==='string'&&!/\d/.test(c))).length>3);
   const kgCols=H.map((h,i)=>h.includes('kg vendidos')||h.includes('kilos vendidos')?i:-1).filter(i=>i>=0);
   let lastA='';
@@ -743,22 +743,29 @@ function parseSheet(rows){
     for(const r of rows.slice(hi+1)){if(r[cA])lastA=r[cA];const s=sucOf(r[cS]);if(!s||!lastA)continue;const a=artName(lastA),id=ART[a];if(!id){if(!IGN.has(a))out.unk[a]=1;continue}
       for(const c of dcol){const kg=numv(r[c.i]);if(r[c.i]===''||r[c.i]==null)continue;out.data.push({k:dkey(c.d),s,id,kg,hr:c.h>=0?hourv(r[c.h]):0})}}
     return out}
-  const cF=col(h=>h.startsWith('fecha')&&!h.includes('precio')&&!h.includes('costo')),cK=col(h=>h.includes('kilos')||h.includes('kg vendidos')),cP=col(h=>h.includes('ultimo precio')),cC=col(h=>h.includes('ultimo costo')),cH=col(h=>h.includes('ultima venta'));
+  const cF=col(h=>h.startsWith('fecha')&&!h.includes('precio')&&!h.includes('costo')),cK=col(h=>h.includes('kilos')||h.includes('kg vendidos')||h.includes('cantidad venta')||h==='cantidad'),cP=col(h=>h.includes('ultimo precio')||h==='precio venta'||h==='precio de venta'),cC=col(h=>h.includes('ultimo costo')||h==='precio costo'||h==='precio de costo'),cH=col(h=>h.includes('ultima venta'));
   out.hasDate=cF>=0;
-  for(const r of rows.slice(hi+1)){if(r[cA])lastA=r[cA];if(!lastA)continue;const a=artName(lastA),id=ART[a];if(!id){if(!IGN.has(a)&&(cS<0||sucOf(r[cS])))out.unk[a]=1;continue}
+  for(const r of rows.slice(hi+1)){if(r[cA])lastA=r[cA];if(!lastA)continue;const a=artName(lastA),id=ART[a];if(!id){if(!IGN.has(a)&&!/^(POLLO|ARROLLADO|MILANESA|HAMBURGUESA)/.test(a)&&(cS<0||sucOf(r[cS])))out.unk[a]=1;continue}
     if(cP>=0&&numv(r[cP])>0)out.price[id]=numv(r[cP]);if(cC>=0&&numv(r[cC])>0)out.cost[id]=numv(r[cC]);
     if(cF<0||cS<0||cK<0)continue;const d=toDate(r[cF]),s=sucOf(r[cS]);if(!d||!s)continue;out.data.push({k:dkey(d),s,id,kg:numv(r[cK]),hr:cH>=0?hourv(r[cH]):0})}
   return out}
+let INGEST_SILENT=false,LAST_ACTS=null;
 function ingest(names,...sheets){
   const P2=sheets.map(parseSheet),data=P2.flatMap(x=>x.data),price=Object.assign({},...P2.map(x=>x.price)),unk=Object.assign({},...P2.map(x=>x.unk));
   const np=Object.keys(price).length,nowT=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`};
-  if(np){const ch=Object.keys(price).filter(id=>CI[id]&&Math.round(CI[id].price)!==Math.round(price[id])).length,d0=new Date(),pf=names.filter((n,i)=>Object.keys(P2[i].price).length).join(' + ');
+  if(np&&!INGEST_SILENT){const ch=Object.keys(price).filter(id=>CI[id]&&Math.round(CI[id].price)!==Math.round(price[id])).length,d0=new Date(),pf=names.filter((n,i)=>Object.keys(P2[i].price).length).join(' + ');
     imp.priceLog.unshift({d:dkey(d0),ts:Date.now(),t:nowT(),file:pf,n:np,ch,p:Object.fromEntries(Object.entries(price).filter(([id])=>CI[id]).map(([id,v])=>[id,Math.round(v)]))});hist.unshift({t:nowT(),u:'Administrador',c:'Precios de venta importados ('+pf+')',a:'',n:np+' precios · '+ch+' cambiaron'})}
   if(!P2.some(x=>x.hasDate)){if(!np)throw new Error('El archivo no trae ventas por día ni precios reconocidos.');Object.assign(imp.price,price);applyImport();return 'precios'}
   if(!data.length)throw new Error('No hay ventas de cortes reconocidos con fecha.');
-  const max=data.reduce((m,r)=>r.k>m?r.k:m,data[0].k),md=kdate(max),days=[];for(let i=27;i>=0;i--)days.push(dkey(new Date(md.getFullYear(),md.getMonth(),md.getDate()-i)));
+  // Días del archivo: si trae 28 días o más, son la ventana completa. Si trae menos (por ejemplo, el resumen diario), se suman a lo que ya estaba cargado.
+  const nd=new Set(data.map(r=>r.k));let all=data;
+  if((nd.size<28||INGEST_SILENT)&&imp.series&&imp.days){const old=[];for(const key in imp.series){const [id,s0]=key.split('|'),v=imp.series[key],h=(imp.hrs||{})[key]||[];imp.days.forEach((k,i)=>{if(!nd.has(k)&&v[i])old.push({k,s:s0,id,kg:v[i],hr:h[i]||0})})}all=[...old,...data];imp.days.forEach(k=>{if(!nd.has(k))nd.add(k)})}
+  const max=all.reduce((m,r)=>r.k>m?r.k:m,all[0].k),md=kdate(max);let days=[];
+  if(!INGEST_SILENT&&data.length&&new Set(data.map(r=>r.k)).size>=28){for(let i=27;i>=0;i--)days.push(dkey(new Date(md.getFullYear(),md.getMonth(),md.getDate()-i)))}
+  else days=[...nd].sort().slice(-28);
+  while(days.length<28){const d=kdate(days[0]);d.setDate(d.getDate()-1);days.unshift(dkey(d))}
   const di=Object.fromEntries(days.map((k,i)=>[k,i])),ser={},hrs={};let used=0;
-  for(const r of data){if(!(r.k in di))continue;used++;const key=r.id+'|'+r.s,i=di[r.k];(ser[key]||=new Array(28).fill(0))[i]+=r.kg;(hrs[key]||=new Array(28).fill(0));hrs[key][i]=Math.max(hrs[key][i],r.hr)}
+  for(const r of all){if(!(r.k in di))continue;used++;const key=r.id+'|'+r.s,i=di[r.k];(ser[key]||=new Array(28).fill(0))[i]+=r.kg;(hrs[key]||=new Array(28).fill(0));hrs[key][i]=Math.max(hrs[key][i],r.hr)}
   Object.assign(imp.price,price);ingestSeries({days,ser,hrs},{files:names.map((n,i)=>n+(P2[i].hasDate?' (ventas por día)':' (precios)')),rows:used,unk:Object.keys(unk)});
 }
 // Precio de venta de un corte vigente en una fecha (según el registro de cargas)
@@ -1047,7 +1054,18 @@ let svT=null;function saveCfg(){if(!INAPP||st.role!=='admin')return;clearTimeout
 function saveVentas(){if(!INAPP||st.role!=='admin')return;const v=ventasSnap();if(v)ask({save:{key:'ventas',value:JSON.parse(JSON.stringify(v))}})}
 hist.unshift=function(...a){const r=h0.apply(hist,a);saveCfg();return r};
 function applyVentas(v){if(!v||!v.days||!v.ser)return;Object.assign(imp.price,v.price||{});if(Array.isArray(v.priceLog))imp.priceLog=v.priceLog;ingestSeries({days:v.days,ser:v.ser,hrs:v.hrs||{}},{files:v.files||[],rows:v.rows||0,unk:v.unk||[]});
-  const A=Object.fromEntries(v.anom||[]),Sp=Object.fromEntries(v.special||[]);imp.anom.forEach(a=>{const k=a.id+'|'+a.s+'|'+a.type;if(k in A)a.act=A[k]});imp.special.forEach(x=>{const k=x.s+'|'+x.i;if(k in Sp)x.act=Sp[k]});applyImport()}
+  const A=Object.fromEntries(v.anom||[]),Sp=Object.fromEntries(v.special||[]);LAST_ACTS={A,Sp};imp.anom.forEach(a=>{const k=a.id+'|'+a.s+'|'+a.type;if(k in A)a.act=A[k]});imp.special.forEach(x=>{const k=x.s+'|'+x.i;if(k in Sp)x.act=Sp[k]});applyImport()}
+// Ventas diarias guardadas en la base por el script que lee el mail de Tango
+function ingestDB(list){if(!Array.isArray(list)||!list.length)return false;
+  const rows=[['Fecha','Desc. sucursal','Descripción artículo','Cantidad venta','Precio costo','Precio venta'],...list.map(r=>{const [y,m,d]=String(r.fecha).slice(0,10).split('-');return [d+'/'+m+'/'+y,r.sucursal,r.articulo,+r.kg||0,r.precio_costo,r.precio_venta]})];
+  INGEST_SILENT=true;try{ingest(['Mail diario de Tango'],rows)}catch(e){console.log('ventas diarias',e);return false}finally{INGEST_SILENT=false}
+  const byDay={};list.forEach(r=>{const id=ART[artName(r.articulo)];if(!id||!(+r.precio_venta>0))return;(byDay[String(r.fecha).slice(0,10)]||={})[id]=Math.round(+r.precio_venta)});
+  const ds=Object.keys(byDay).sort(),cur={};
+  ds.forEach(d=>{const pd=byDay[d],ch={};for(const id in pd){const prev=id in cur?cur[id]:priceAt(id,d);if(Math.round(prev)!==pd[id])ch[id]=pd[id];cur[id]=pd[id]}
+    const n=Object.keys(ch).length;if(n&&!imp.priceLog.some(x=>x.d===d&&x.auto)){const [y,m,dd]=d.split('-');imp.priceLog.unshift({d,ts:+kdate(d),t:dd+'/'+m+'/'+y,file:'Mail de Tango',auto:1,n,ch:n,p:ch})}});
+  if(ds.length)Object.assign(imp.price,byDay[ds[ds.length-1]]);
+  if(LAST_ACTS){imp.anom.forEach(a=>{const k=a.id+'|'+a.s+'|'+a.type;if(k in LAST_ACTS.A)a.act=LAST_ACTS.A[k]});imp.special.forEach(x=>{const k=x.s+'|'+x.i;if(k in LAST_ACTS.Sp)x.act=LAST_ACTS.Sp[k]})}
+  applyImport();DB.ventas={n:list.length,hasta:ds[ds.length-1]||String(list[list.length-1].fecha).slice(0,10)};return true}
 function applyCfg(a){if(!a)return;
   if(a.P){const src=P.src,bs={...P.bySuc,...(a.P.bySuc||{})};Object.assign(P,a.P);P.src=src;P.bySuc=bs}
   if(a.PREF)for(const o in a.PREF)if(PREF[o])Object.assign(PREF[o],a.PREF[o]);
@@ -1062,10 +1080,11 @@ function fromRow(x){const d=x.detalle||{},dt=new Date(x.created_at||Date.now()),
     p:d.p||(x.items||[]).filter(i=>i.tipo!=='quita').map(i=>(i.n>1?i.n+' × ':'')+i.nombre).join(' + '),
     rows:d.rows||(x.items||[]).map(i=>({kind:i.tipo,n:i.n,name:i.nombre,kg:i.kg,w:i.motivo,sug:i.sugerido,real:i.real})),rec:x.rec||null,estado:x.estado||'emitido',db:1}}
 addEventListener('message',e=>{if(e.source!==parent||!e.data)return;try{
-  if(e.data.cvcfg){const m=Object.fromEntries((e.data.cvcfg||[]).map(r=>[r.key,r]));if(m.ventas)applyVentas(m.ventas.value);applyCfg(m.ajustes&&m.ajustes.value);if(!st.started)initStock();DB.cfg=m.ventas?m.ventas.updated_at:null;DB.ok=true;render()}
+  if(e.data.cvcfg){const m=Object.fromEntries((e.data.cvcfg||[]).map(r=>[r.key,r]));if(m.ventas)applyVentas(m.ventas.value);applyCfg(m.ajustes&&m.ajustes.value);if(!st.started)initStock();DB.cfg=m.ventas?m.ventas.updated_at:null;DB.ok=true;ask({need:'ventas'});render()}
+  if(e.data.cvventas){if(ingestDB(e.data.cvventas)){if(!st.started)initStock();render()}}
   if(e.data.cvords){const rows=(e.data.cvords||[]).map(fromRow),ids=new Set(rows.map(r=>r.id)),loc=reg.filter(r=>!r.db&&!ids.has(r.id));const all=[...loc,...rows].sort((a,b)=>b.dt-a.dt);reg.splice(0,reg.length,...all);render()}
 }catch(err){console.log('pedido: datos de la base',err)}});
-const DB={ok:false,cfg:null};
+const DB={ok:false,cfg:null,ventas:null};
 if(INAPP){ask({need:'cfg'});ask({need:'ords'})}
 
 // Pesos reales: se piden a la app, que los calcula con las recepciones guardadas en la base.
