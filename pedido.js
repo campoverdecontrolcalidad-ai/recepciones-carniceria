@@ -181,7 +181,8 @@
     const out = {}; let d0 = null, d1 = null;
     for (const id in g) { const L = g[id], R = L.map(x => x.real), M = L.filter(x => x.rem > 0).map(x => (x.rem - x.real) / x.real * 100);
       L.forEach(x => { if (x.d) { if (!d0 || x.d < d0) d0 = x.d; if (!d1 || x.d > d1) d1 = x.d } });
-      out[id] = { kg: R.reduce((a, b) => a + b, 0) / R.length, n: R.length, mn: Math.min(...R), mx: Math.max(...R), mer: M.length ? M.reduce((a, b) => a + b, 0) / M.length : 0 } }
+      const ds = L.map(x => x.d).filter(Boolean).sort();
+      out[id] = { d0: ds[0] || null, d1: ds[ds.length - 1] || null, kg: R.reduce((a, b) => a + b, 0) / R.length, n: R.length, mn: Math.min(...R), mx: Math.max(...R), mer: M.length ? M.reduce((a, b) => a + b, 0) / M.length : 0 } }
     return { stats: out, desde: d0, hasta: d1, byDay, since };
   }
   // Pedidos guardados para mostrar en la vista del pedido: el administrador ve todos; la sucursal, los suyos.
