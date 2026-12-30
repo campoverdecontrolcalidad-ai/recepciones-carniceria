@@ -61,7 +61,7 @@
 .nprog{height:10px;background:#eef2ef;border-radius:99px;overflow:hidden;margin:14px 0 4px}.nprog i{display:block;height:100%;background:#2f9a6a;border-radius:99px}
 .nits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin-top:14px}
 .nit{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--ln);border-radius:14px;padding:12px;background:#fff;flex-wrap:wrap}.nit>i{font-style:normal;font-weight:800;font-size:13px;border-radius:10px;min-width:44px;text-align:center;padding:6px 0;background:#f1f3f2;color:#5d6b63}
-.nit.n-ok{background:#f1faf5;border-color:#bfe5cf}.nit.n-ok>i{background:#dff3e6;color:#1d6b3a}.nit.n-pa>i{background:#faeeda;color:#7a4a00}.nit.n-lo>i{background:#fcebeb;color:#791f1f}.nit b{color:var(--tx,#1b2a22)}.nit.ex{border-style:dashed}
+.nit.n-ok{background:#f1faf5;border-color:#bfe5cf}.nit.n-ok>i{background:#dff3e6;color:#1d6b3a}.nit.n-pa>i{background:#faeeda;color:#7a4a00}.nit.n-lo>i{background:#fcebeb;color:#791f1f}.nit .nib>b{color:#1b2a22!important}.nit.ex{border-style:dashed}
 .nib{flex:1;min-width:150px}.nib b{display:block}.nib small{color:var(--mu);font-size:13px;line-height:1.45;display:block}.nib small b{display:inline}.nfal{color:#7a4a00}.nlo{color:#a32d2d}
 .ned{display:flex;align-items:center;gap:6px;margin-left:auto}.ned span{font-size:12px;color:var(--mu)}.ned button{width:36px;height:36px;border:1px solid var(--ln);border-radius:10px;background:#fff;font-size:18px;cursor:pointer}.ned button:disabled{opacity:.3}.ned b{min-width:22px;text-align:center;font-size:16px}.ned b.chg{color:#854f0b}
 .nokb{margin-left:auto;font-size:12px;font-weight:800;color:#1d6b3a;background:#dff3e6;border-radius:99px;padding:4px 10px;white-space:nowrap}
@@ -71,9 +71,11 @@
 .nu{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--ln);background:#fff;border-radius:12px;font-weight:600;cursor:pointer}.nu input{width:20px;height:20px;accent-color:#a32d2d;flex:none}.nu small{margin-left:auto;color:var(--mu);font-weight:700;white-space:nowrap}.nu.on{border-color:#f09595;background:#fdeeee}.nu.on small{color:#a32d2d}
 .nmot{display:flex;flex-wrap:wrap;gap:8px}.nmot button{border:1.5px solid var(--ln);border-radius:99px;padding:8px 14px;font:inherit;font-weight:600;font-size:14px;background:#fff;cursor:pointer;color:inherit}.nmot button.on{background:var(--g);color:#fff;border-color:var(--g)}
 #pmt{width:100%;box-sizing:border-box;margin-top:10px;border:1.5px solid var(--ln);border-radius:12px;padding:10px 12px;font:inherit}
-.nres{background:#f3f6f4;border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14px}
+.nlst{margin:0;padding-left:20px;font-size:15px;line-height:1.7}.nres{background:#f3f6f4;border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14px}
 .nhist{font-size:13px;color:var(--mu);border-left:3px solid var(--ln);padding-left:10px;margin-top:14px;display:grid;gap:6px;line-height:1.45}
-@media(max-width:600px){.nlk{margin-left:0}.ned{margin-left:56px}}`;
+.nits[hidden]{display:none}.naddr{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.naddr select{width:auto!important;flex:0 1 340px;min-height:40px;border:1.5px solid var(--ln);border-radius:10px;padding:6px 10px;font:inherit;max-width:100%}.ntag{font-size:11px;font-weight:800;background:#faeeda;color:#7a4a00;border-radius:99px;padding:1px 7px;margin-left:4px}.nadd td{background:#fffbf3}.ordb{display:flex;gap:8px;flex-wrap:wrap}.ord .go2{background:#fff;color:var(--g);border:1.5px solid var(--g);border-radius:10px;padding:6px 12px;font:inherit;font-weight:600;font-size:14px;cursor:pointer}.ord .go{border:0;cursor:pointer;font:inherit;font-weight:600}
+.netb{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}.netb th{font-size:12.5px;color:var(--mu);font-weight:700;text-align:center;padding:8px;border-bottom:1px solid var(--ln)}.netb th:first-child,.netb td:first-child{text-align:left}.netb td{text-align:center;padding:10px 8px;border-bottom:1px solid #edf1ee}.netb .ned{margin:0;display:inline-flex}.netb b.chg{color:#854f0b}.nold{color:var(--mu);font-size:13px}.nokt{color:#1d6b3a;font-weight:700;font-size:13px}
+@media(max-width:600px){.nlk{margin-left:0}.netb{font-size:13.5px}.netb th,.netb td{padding:8px 3px}.netb .ned button{width:30px;height:30px}}`;
   document.head.append(css);
 
   // ---------- Supabase (solo tablas nuevas)
@@ -137,7 +139,7 @@
       const u = q.sec === 'e' ? 0 : 1;
       const i = its.findIndex((x, i) => x.sec === q.sec && matchP(x, q.r.producto) && units(x, G[i]) < x.n);
       if (i >= 0) G[i].push({ id: q.r.id, kg: q.kg, u: q.sec === 'e' ? Math.max(1, Math.round(q.kg / (its[i].kg || q.kg || 1))) : 1 });
-      else extra.push({ p: q.r.producto, kg: q.kg }) });
+      else extra.push({ id: q.r.id, p: q.r.producto, kg: q.kg }) });
     const rem = { ...((o.detalle && o.detalle.perdidas) || {}) }, lost = its.map((x, i) => { const t = Math.min(Math.max(0, x.n - units(x, G[i])), rem[x.nombre] || 0); rem[x.nombre] = (rem[x.nombre] || 0) - t; return t });
     const pendI = i => Math.max(0, its[i].n - units(its[i], G[i]) - lost[i]);
     const left = its.reduce((a, x, i) => a + pendI(i), 0), tot = its.reduce((a, x) => a + x.n, 0), lostT = lost.reduce((a, b) => a + b, 0);
@@ -146,21 +148,24 @@
   }
   const units = (x, g) => g.reduce((a, r) => a + r.u, 0);
   // ---------- Editar lo que falta / dar unidades por perdidas / cerrar (encargado de la sucursal o administrador)
-  const MOT = { c: ['El proveedor no tiene stock', 'Llegó otro producto en su lugar', 'Se canceló con el proveedor', 'Otro'], e: ['Cambió la venta esperada', 'Error al cargar el pedido', 'El proveedor no puede entregar', 'Otro'] };
+  const MOT = { e: ['El proveedor no tiene stock', 'Cambió la venta esperada', 'Error al cargar el pedido', 'Llegó otro producto en su lugar', 'Otro'] }; MOT.c = MOT.e;
+  const KGU = { 'Media res': 94.8, 'Parrillero': 54.5, 'Cuarto': 37.8, 'Codillo': 31.3, 'Bife': 17.5, 'Asado c/ entraña y vacío': 15.9, 'Caja entraña envasada 20 kg': 20.35, 'Caja colita envasada 20 kg': 20, 'Caja vacío envasado 20 kg': 20, 'Caja bife angosto envasado': 20 };
   const motOk = (m, t) => m != null && (m !== 'Otro' || (t || '').trim().length >= CLOSE_MIN);
   const motTxt = (m, t) => { t = (t || '').trim(); return m === 'Otro' ? t : m + (t ? ': ' + t : '') };
   const canEditOrd = o => !!user && (user.role === 'adm' || (user.role === 'suc' && o.sucursal === user.n));
   // act: { kind: 'edit', cambios: [{ k, pend }], motivo } | { kind: 'baja', unidades: [{ k, n }], motivo }
   function applyAct(o, act) {
     const row = JSON.parse(JSON.stringify(o)); delete row.rec; const g = gotOf(o);
-    const det = row.detalle = { ...(row.detalle || {}) }, lost = det.perdidas = { ...(det.perdidas || {}) }, hist = det.hist = [...(det.hist || [])], txt = [], now = new Date().toISOString();
+    const det = row.detalle = { ...(row.detalle || {}) }; if (det.orig == null) det.orig = (o.items || []).filter(x => x.tipo !== 'quita').reduce((a, x) => a + (+x.n || 0), 0); const _d = det, lost = det.perdidas = { ...(det.perdidas || {}) }, hist = det.hist = [...(det.hist || [])], txt = [], now = new Date().toISOString();
     if (act.kind === 'edit') (act.cambios || []).forEach(c => { const i = g.its.findIndex(x => x.k === c.k); if (i < 0) return; const it = row.items[c.k], old = it.n, nn = units(g.its[i], g.G[i]) + g.lost[i] + Math.max(0, Math.round(c.pend));
       if (nn === old) return; it.kg = old ? it.kg / old * nn : it.kg; it.n = nn; if (it.real != null) it.real = nn; txt.push(it.nombre + ': ' + old + ' → ' + nn) });
+    let red = 0; (act.cambios || []).forEach(c => { const i = g.its.findIndex(x => x.k === c.k); if (i >= 0 && c.pend < g.pendI(i)) red += g.pendI(i) - c.pend });
+    if (act.kind === 'edit') (act.adds || []).forEach(a => { const n = Math.max(0, Math.round(a.n)); if (!n || !MAP[a.nombre]) return; row.items.push({ tipo: 'extra', n, nombre: a.nombre, kg: (a.kg || KGU[a.nombre] || 0) * n, motivo: act.motivo, sugerido: 0, real: n, agregado: now }); txt.push('Se agregó: ' + n + ' × ' + a.nombre) });
     if (act.kind === 'baja') (act.unidades || []).forEach(u => { const i = g.its.findIndex(x => x.k === u.k); if (i < 0) return; const n = Math.min(Math.max(0, Math.round(u.n)), g.pendI(i)); if (!n) return; lost[g.its[i].nombre] = (lost[g.its[i].nombre] || 0) + n; txt.push(n + ' × ' + g.its[i].nombre) });
     if (!txt.length) return null;
-    const g2 = gotOf(row), cierra = g2.left === 0 && g2.lostT > 0;
-    hist.push({ t: act.kind === 'edit' ? 'edit' : cierra ? 'cierre' : 'baja', fecha: now, por: user.n, motivo: act.motivo, txt });
-    if (cierra) { row.estado = 'cerrado'; det.cierre = { motivo: act.motivo, por: user.n, fecha: now, faltaban: g2.lostT } }
+    const g2 = gotOf(row), cierra = g2.left === 0 && (g2.lostT > 0 || red > 0);
+    hist.push({ t: cierra ? 'cierre' : act.kind === 'edit' ? 'edit' : 'baja', fecha: now, por: user.n, motivo: act.motivo, txt });
+    if (cierra) { row.estado = 'cerrado'; det.cierre = { motivo: act.motivo, por: user.n, fecha: now, faltaban: g2.lostT + red } }
     return row;
   }
 
@@ -234,7 +239,7 @@
       let links = null;
       try { links = await api('pedido_recepciones?select=*' + w + '&limit=5000'); links = [...links, ...queue().filter(x => x.t === 'pedido_recepciones').map(x => x.row)] } catch (e) { }
       const qp = queue().filter(x => x.t === 'pedidos').map(x => x.row); r.forEach((o, i) => { const q = qp.find(x => x.id === o.id); if (q) r[i] = { ...q, numero: q.numero || o.numero } });
-      if (links) { const recs = recMap(); r.forEach(o => { try { const g = gotOf(o, links, recs); o.rec = { tot: g.tot, got: g.got, left: g.left, lost: g.lostT, its: g.its.map((x, i) => ({ k: x.k, nombre: x.nombre, n: x.n, got: units(x, g.G[i]), lost: g.lost[i], sec: x.sec })) } } catch (e) { } }) }
+      if (links) { const recs = recMap(); r.forEach(o => { try { const g = gotOf(o, links, recs); o.rec = { tot: g.tot, got: g.got, left: g.left, lost: g.lostT, recs: [...g.G.flat(), ...g.extra].map(z => { const q = recs.get(z.id); return q ? { f: q.r.f_recepcion || '', c: q.r.created_at || '', resp: q.r.responsable || '', p: q.r.producto || '', prov: q.r.proveedor || '', kg: q.kg, t: q.r.temp ?? null, sec: q.sec } : null }).filter(Boolean), its: g.its.map((x, i) => ({ k: x.k, nombre: x.nombre, n: x.n, got: units(x, g.G[i]), lost: g.lost[i], sec: x.sec })) } } catch (e) { } }) }
       put(k, r); post({ cvords: r, can: user.role === 'adm' ? '*' : user.n });
     } catch (e) { const c = get(k); if (c) post({ cvords: c }) }
   }
@@ -262,7 +267,7 @@
     if (e.data.need === 'ventas') { sendVentas(post); return }
     if (e.data.upd) { if (!user) return; const a = e.data.upd, L0 = get('ped_allords_' + user.n) || [], o = L0.find(x => x.id === a.id) || (S.ords || []).find(x => x.id === a.id);
       if (!o || !ON || !canEditOrd(o) || o.estado === 'cerrado' || !motOk(a.mot, a.txt)) { post({ cvupd: { id: a.id, ok: false } }); return }
-      const row = applyAct(o, { kind: a.kind, cambios: a.cambios, unidades: a.unidades, motivo: motTxt(a.mot, a.txt) }); if (!row) { post({ cvupd: { id: a.id, ok: false } }); return }
+      const row = applyAct(o, { kind: a.kind, cambios: a.cambios, adds: a.adds, unidades: a.unidades, motivo: motTxt(a.mot, a.txt) }); if (!row) { post({ cvupd: { id: a.id, ok: false } }); return }
       S.ords = (S.ords || []).map(x => x.id === row.id ? row : x);
       enqueue('pedidos', row).then(() => sendOrds(post)); post({ cvupd: { id: a.id, ok: true, cerrado: row.estado === 'cerrado' } }); return }
     if (e.data.save) { const v = e.data.save; if (ON && user && user.role === 'adm' && v.key) enqueue('pedido_config', { key: v.key, value: v.value, updated_at: new Date().toISOString(), updated_by: user.n }); return }
@@ -281,19 +286,21 @@
     const ords = [...pendQ, ...(S.ords || [])].filter((o, i, a) => !closed.has(o.id) && o.estado !== 'cerrado' && a.findIndex(x => x.id === o.id) === i);
     let v = link(); if (v && v !== 'none' && !ords.some(o => o.id === v)) { if (S.ords != null) setLink(null); v = null }
     const recs = recMap(), L = ords.filter(o => gotOf(o, null, recs).leftS(sk) > 0 || v === o.id);
+    const mv = !v && S.pview && ords.some(o => o.id === S.pview) ? S.pview : null; if (!mv) S.pview = null;
     if (!L.length && !v) return; // sin pedidos pendientes en esta sección: la recepción queda exactamente como hoy
     const grid = f.parentElement, box = document.createElement('div'); box.className = 'card'; box.id = 'pedAsk';
     grid.before(box);
     const name = o => o.numero ? 'Pedido N.º ' + o.numero : 'Pedido (se está guardando)';
-    if (!v) {
+    if (!v && !mv) {
       grid.style.display = 'none';
       box.innerHTML = `<h2><span class="nw">PEDIDO</span> ¿Esta recepción es de un pedido?</h2><div class="hint" style="margin:-8px 0 12px">Antes de cargar, elegí el pedido que estás recibiendo. Lo que no llegue queda pendiente en el pedido hasta que se reciba.</div>
-      <div class="ords">${L.map(o => { const g = gotOf(o, null, recs); return `<button type="button" class="ord" data-lk="${ex(o.id)}"><b>${name(o)}</b><small>${o.dia_recepcion ? 'Para el ' + dshow(o.dia_recepcion) + ' · ' : ''}emitido el ${dshow((o.created_at || '').slice(0, 10))}${g.got ? ' · <b style="font-size:13px;color:#8a5a00">pendiente: faltan ' + g.left + '</b>' : ''}</small><ul>${g.its.map((x, i) => { const k = Math.max(0, x.n - units(x, g.G[i])); return `<li${!k ? ' style="color:var(--mu);text-decoration:line-through"' : ''}>${x.n > 1 ? x.n + ' × ' : ''}${ex(x.nombre)}${k && k < x.n ? ' (faltan ' + k + ')' : ''}${x.sec !== sk ? ' · <small>en ' + SECN[x.sec] + '</small>' : ''}</li>` }).join('')}</ul><span class="go">Asociar a este pedido</span></button>` }).join('')}</div>
+      <div class="ords">${L.map(o => { const g = gotOf(o, null, recs); return `<div class="ord"><b>${name(o)}</b><small>${o.dia_recepcion ? 'Para el ' + dshow(o.dia_recepcion) + ' · ' : ''}emitido el ${dshow((o.created_at || '').slice(0, 10))}${g.got ? ' · <b style="font-size:13px;color:#8a5a00">pendiente: faltan ' + g.left + '</b>' : ''}</small><ul>${g.its.map((x, i) => { const k = Math.max(0, x.n - units(x, g.G[i])); return `<li${!k ? ' style="color:var(--mu);text-decoration:line-through"' : ''}>${x.n > 1 ? x.n + ' × ' : ''}${ex(x.nombre)}${k && k < x.n ? ' (faltan ' + k + ')' : ''}${x.sec !== sk ? ' · <small>en ' + SECN[x.sec] + '</small>' : ''}</li>` }).join('')}</ul><div class="ordb"><button type="button" class="go" data-lk="${ex(o.id)}">Asociar a este pedido</button>${canEditOrd(o) ? `<button type="button" class="go2" data-pview="${ex(o.id)}">✎ Editar o cerrar</button>` : ''}</div></div>` }).join('')}</div>
       <div style="margin-top:12px"><button type="button" class="btn o" data-lk="none">No, es una recepción sin pedido</button></div>`;
     } else if (v === 'none') {
       box.innerHTML = `<div class="pstrip"><span>📋 Recepción <b>sin pedido</b></span><button type="button" data-unlk="1">Cambiar</button></div>`;
     } else {
-      const o = ords.find(x => x.id === v), g = gotOf(o, null, recs);
+      if (mv) grid.style.display = 'none';
+      const o = ords.find(x => x.id === (v || mv)), g = gotOf(o, null, recs);
       // Recepciones ya cargadas (últimos 30 días) que podrían ser de este pedido y no están asociadas a ninguno
       const LL = [...S.links, ...queue().filter(x => x.t === 'pedido_recepciones').map(x => x.row)], last = new Map(); LL.forEach(l => last.set(l.recepcion_id, l.pedido_id));
       const linked = new Set([...last].filter(([, v]) => v).map(([k]) => k));
@@ -303,28 +310,29 @@
       const pm = S.pm && S.pm.id === o.id ? S.pm : null, can = canEditOrd(o) && g.left > 0;
       const stC = g.left ? ['pend', 'Pendiente · faltan ' + g.left] : ['okc', 'Completo'];
       const tile = (x, i) => { const r = g.G[i], u = units(x, r), l = g.lost[i], p = g.pendI(i), done = !p && !l, other = x.sec !== sk;
-        const ed = pm && pm.mode === 'e' ? (p > 0 || pm.pend[x.k] != null ? (() => { const v = pm.pend[x.k] ?? p; return `<div class="ned"><span>Faltan</span><button type="button" data-ped="${x.k}" data-d="-1"${v <= 0 ? ' disabled' : ''} aria-label="Restar">−</button><b${v !== p ? ' class="chg"' : ''}>${v}</b><button type="button" data-ped="${x.k}" data-d="1" aria-label="Sumar">+</button></div>` })() : '<span class="nokb">✓ completo</span>') : '';
-        return `<div class="nit ${done ? 'n-ok' : u ? 'n-pa' : l && !p ? 'n-lo' : 'n-no'}"><i>${done ? '✓' : u + '/' + x.n}</i><div class="nib"><b>${x.n > 1 ? x.n + ' × ' : ''}${ex(x.nombre)}</b><small>${r.length ? 'Recibido: ' + r.map(z => `${nf(z.kg)} kg <button type="button" class="lnkq" data-unasoc="${ex(z.id)}" title="Quitar esta recepción del pedido">quitar</button>`).join(' + ') : 'Nada recibido todavía'}${p ? ' · <b class="nfal">faltan ' + p + '</b>' : ''}${l ? ' · <b class="nlo">' + l + ' no llega' + (l > 1 ? 'n' : '') + '</b>' : ''}${x.kg && p ? ' · esperado ≈ ' + nf(x.kg) + ' kg c/u' : ''}${other ? ' · se recibe en ' + SECN[x.sec] : ''}${x.prod === 'Paleta' ? ' · se carga como Paleta + otro corte' : ''}</small></div>${ed}</div>` };
+        const ed = false && pm && pm.mode === 'e' ? (p > 0 || pm.pend[x.k] != null ? (() => { const v = pm.pend[x.k] ?? p; return `<div class="ned"><span>Faltan</span><button type="button" data-ped="${x.k}" data-d="-1"${v <= 0 ? ' disabled' : ''} aria-label="Restar">−</button><b${v !== p ? ' class="chg"' : ''}>${v}</b><button type="button" data-ped="${x.k}" data-d="1" aria-label="Sumar">+</button></div>` })() : '<span class="nokb">✓ completo</span>') : '';
+        return `<div class="nit ${done ? 'n-ok' : u ? 'n-pa' : l && !p ? 'n-lo' : 'n-no'}"><i>${done ? '✓' : u + '/' + x.n}</i><div class="nib"><b>${x.n > 1 ? x.n + ' × ' : ''}${ex(x.nombre)}</b><small>${r.length ? 'Recibido: ' + u + ' · ' + nf(r.reduce((a, z) => a + (+z.kg || 0), 0)) + ' kg' : 'Nada recibido todavía'}${p ? ' · <b class="nfal">faltan ' + p + '</b>' : ''}${l ? ' · <b class="nlo">' + l + ' no llega' + (l > 1 ? 'n' : '') + '</b>' : ''}${x.kg && p ? ' · esperado ≈ ' + nf(x.kg) + ' kg c/u' : ''}${other ? ' · se recibe en ' + SECN[x.sec] : ''}${x.prod === 'Paleta' ? ' · se carga como Paleta + otro corte' : ''}</small></div>${ed}</div>` };
       const mots = (k, m) => `<div class="nmot">${MOT[k].map(t => `<button type="button" data-pmot="${ex(t)}" class="${m === t ? 'on' : ''}">${t}</button>`).join('')}</div><textarea id="pmt" rows="2" maxlength="400" placeholder="${m === 'Otro' ? 'Contá qué pasó (mínimo ' + CLOSE_MIN + ' caracteres)' : 'Detalle (opcional)'}">${ex(pm.txt || '')}</textarea><div class="pcc" id="pmc"></div>`;
+      const etab = pm && pm.mode === 'e' ? `<table class="netb"><thead><tr><th>Producto</th><th>Pedido</th><th>Llegó</th><th>Falta</th><th>El pedido queda en</th></tr></thead><tbody>${g.its.map((x, i) => { const u = units(x, g.G[i]), l = g.lost[i], p = g.pendI(i), v2 = pm.pend[x.k] ?? p, ch = v2 !== p;
+        return `<tr><td>${ex(x.nombre)}${l ? `<br><small class="nlo">${l} no llega${l > 1 ? 'n' : ''}</small>` : ''}</td><td>${x.n}</td><td>${u}</td><td>${p > 0 || ch ? `<span class="ned"><button type="button" data-ped="${x.k}" data-d="-1"${v2 <= 0 ? ' disabled' : ''} aria-label="Restar">−</button><b${ch ? ' class="chg"' : ''}>${v2}</b><button type="button" data-ped="${x.k}" data-d="1" aria-label="Sumar">+</button></span>` : '<span class="nokt">✓ llegó todo</span>'}</td><td><b${ch ? ' class="chg"' : ''}>${x.n - p + v2}</b>${ch ? ` <s class="nold">${x.n}</s>` : ''}</td></tr>` }).join('')}${Object.entries(pm.add).map(([nm, n]) => `<tr class="nadd"><td>${ex(nm)} <span class="ntag">nuevo</span></td><td>–</td><td>–</td><td><span class="ned"><button type="button" data-padd="${ex(nm)}" data-d="-1" aria-label="Restar">−</button><b class="chg">${n}</b><button type="button" data-padd="${ex(nm)}" data-d="1" aria-label="Sumar">+</button></span></td><td><b class="chg">${n}</b></td></tr>`).join('')}</tbody></table>` : '';
       let panel = '';
-      if (pm && pm.mode === 'c') panel = `<div class="npn red"><h3>Cerrar con faltante</h3><div class="hint">Tildá solo lo que <b>ya no va a llegar</b>. Si todavía puede llegar, no lo marques.</div><div class="nttl">1. ¿Qué unidades no llegan?</div><div class="nus">${g.its.map((x, i) => [...Array(g.pendI(i))].map((_, j) => { const on = (pm.sel[x.k] || [])[j] !== false; return `<label class="nu ${on ? 'on' : ''}"><input type="checkbox" data-pu="${x.k}|${j}"${on ? ' checked' : ''}><span>${ex(x.nombre)} — unidad ${j + 1}</span><small>${on ? 'no llega' : 'puede llegar'}</small></label>` }).join('')).join('')}</div><div class="nttl">2. ¿Por qué?</div>${mots('c', pm.mot)}<div class="nres" id="pms"></div><div class="nacts"><button type="button" class="btn ndel" id="pmok" data-pm="ok">Confirmar</button><button type="button" class="btn o" data-pm="x">Cancelar</button></div></div>`;
-      if (pm && pm.mode === 'e') panel = `<div class="npn grn"><h3>Editar lo que falta</h3><div class="hint">Cambiá arriba la cantidad que falta de cada producto. Lo que ya llegó no se puede tocar.</div><div class="nttl">Motivo del cambio (obligatorio)</div>${mots('e', pm.mot)}<div class="nres" id="pms"></div><div class="nacts"><button type="button" class="btn" id="pmok" data-pm="ok">Guardar cambios</button><button type="button" class="btn o" data-pm="x">Cancelar</button></div></div>`;
+      if (pm && pm.mode === 'c') panel = `<div class="npn red"><h3>Cerrar pedido</h3><div class="hint">Se cierra con todo lo que falta. Si solo una parte no va a llegar, usá <b>Editar lo que falta</b>.</div><div class="nttl">Esto no va a llegar</div><ul class="nlst">${g.its.map((x, i) => g.pendI(i) ? `<li><b>${g.pendI(i)} × ${ex(x.nombre)}</b></li>` : '').join('')}</ul><div class="nttl">¿Por qué?</div>${mots('c', pm.mot)}<div class="nres" id="pms"></div><div class="nacts"><button type="button" class="btn ndel" id="pmok" data-pm="ok">Confirmar</button><button type="button" class="btn o" data-pm="x">Cancelar</button></div></div>`;
+      if (pm && pm.mode === 'e') panel = `<div class="npn grn"><h3>Editar o cerrar pedido</h3><div class="hint">Cambiá la columna <b>Falta</b> o sumá productos. Lo que ya llegó no se toca. Si dejás todo en 0, el pedido se cierra.</div>${etab}<div class="naddr"><select id="paddsel" aria-label="Producto para agregar"><option value="">+ Agregar producto…</option>${Object.keys(MAP).filter(nm => !g.its.some(x => x.nombre === nm && g.pendI(g.its.indexOf(x)) > 0) && !pm.add[nm]).map(nm => `<option>${ex(nm)}</option>`).join('')}</select><button type="button" class="btn o s" data-paddgo="1">Agregar</button></div><div class="nttl">Motivo del cambio (obligatorio)</div>${mots('e', pm.mot)}<div class="nres" id="pms"></div><div class="nacts"><button type="button" class="btn" id="pmok" data-pm="ok">Guardar cambios</button><button type="button" class="btn o" data-pm="x">Cancelar</button></div></div>`;
       const hist = ((o.detalle && o.detalle.hist) || []).slice().reverse();
-      box.innerHTML = `<div class="npc"><div class="ntop"><span class="nw">PEDIDO</span><h2>Recibiendo el ${name(o)}</h2><span class="hint">${o.dia_recepcion ? 'para el ' + dshow(o.dia_recepcion) + ' · ' : ''}emitido el ${dshow((o.created_at || '').slice(0, 10))}</span><span class="nchip ${stC[0]}">${stC[1]}</span><button type="button" class="nlk" data-unlk="1">Cambiar pedido</button></div>
+      box.innerHTML = `<div class="npc"><div class="ntop"><span class="nw">PEDIDO</span><h2>${mv ? name(o) : 'Recibiendo el ' + name(o)}</h2><span class="hint">${o.dia_recepcion ? 'para el ' + dshow(o.dia_recepcion) + ' · ' : ''}emitido el ${dshow((o.created_at || '').slice(0, 10))}</span><span class="nchip ${stC[0]}">${stC[1]}</span>${mv ? '<button type="button" class="nlk" data-pview="">← Volver a la lista</button>' : '<button type="button" class="nlk" data-unlk="1">Cambiar pedido</button>'}</div>
       <div class="nprog"><i style="width:${g.tot ? Math.round(g.got / g.tot * 100) : 0}%"></i></div><div class="hint">Llegó ${g.got} de ${g.tot} unidad${g.tot === 1 ? '' : 'es'}${g.lostT ? ' · ' + g.lostT + ' no llega' + (g.lostT > 1 ? 'n' : '') : ''}</div>
-      <div class="nits">${g.its.map(tile).join('')}${g.extra.map(r => `<div class="nit ex"><i>+</i><div class="nib"><b>${ex(r.p)}</b><small>No estaba en el pedido · ${nf(r.kg)} kg</small></div></div>`).join('')}</div>
-      ${panel || (can ? `<div class="nacts"><button type="button" class="btn o" data-pm="e">✎ Editar lo que falta</button><button type="button" class="btn nbred" data-pm="c">Cerrar con faltante…</button><span class="hint">Si lo que falta todavía puede llegar, no hagas nada: el pedido queda pendiente.</span></div>` : g.left ? '' : '<div class="pfull">✓ Todo lo de este pedido ya llegó.</div>')}
+      <div class="nits"${pm && pm.mode === 'e' ? ' hidden' : ''}>${g.its.map(tile).join('')}${g.extra.map(r => `<div class="nit ex"><i>+</i><div class="nib"><b>${ex(r.p)}</b><small>No estaba en el pedido · ${nf(r.kg)} kg</small></div></div>`).join('')}</div>
+      ${panel || (can ? `<div class="nacts"><button type="button" class="btn o" data-pm="e">✎ Editar o cerrar pedido</button><span class="hint">Si lo que falta todavía puede llegar, no hagas nada: el pedido queda pendiente.</span></div>` : g.left ? '' : '<div class="pfull">✓ Todo lo de este pedido ya llegó.</div>')}
       ${hist.length ? `<div class="nhist">${hist.map(x => `<div><b>${x.t === 'edit' ? 'Editado' : x.t === 'cierre' ? 'Cerrado' : 'Marcado como que no llega'}</b> por ${ex(x.por)} · ${dshow(x.fecha)} ${String(x.fecha || '').slice(11, 16)} · ${ex(x.motivo)}<br>${x.txt.map(ex).join(' · ')}</div>`).join('')}</div>` : ''}
-      ${sueltas.length ? `<div style="margin-top:14px"><b style="font-size:14px">¿Ya cargaste algo de este pedido sin asociarlo?</b><div class="hint" style="margin:2px 0 6px">Recepciones de los últimos ${DAYS} días que no están en ningún pedido. Tocá "Asociar" para sumarla.</div><ul class="pchk">${sueltas.map(q => `<li><i>📋</i><b>${ex(q.r.producto)}</b><small>${dshow(q.r.f_recepcion)} · ${nf(q.kg)} kg · ${SECN[q.sec]} <button type="button" class="btn s" data-asoc="${ex(q.r.id)}" style="margin-left:6px;padding:4px 10px">Asociar</button></small></li>`).join('')}</ul></div>` : ''}</div>`;
+      ${sueltas.length && !mv ? `<div style="margin-top:14px"><b style="font-size:14px">¿Ya cargaste algo de este pedido sin asociarlo?</b><div class="hint" style="margin:2px 0 6px">Recepciones de los últimos ${DAYS} días que no están en ningún pedido. Tocá "Asociar" para sumarla.</div><ul class="pchk">${sueltas.map(q => `<li><i>📋</i><b>${ex(q.r.producto)}</b><small>${dshow(q.r.f_recepcion)} · ${nf(q.kg)} kg · ${SECN[q.sec]} <button type="button" class="btn s" data-asoc="${ex(q.r.id)}" style="margin-left:6px;padding:4px 10px">Asociar</button></small></li>`).join('')}</ul></div>` : ''}</div>`;
       // Estado del panel: motivo, texto, resumen y botón (sin redibujar mientras se escribe)
       const ctl = () => { if (!pm) return; const t = (pm.txt || '').trim(), c = box.querySelector('#pmc'), s = box.querySelector('#pms'), b = box.querySelector('#pmok');
         if (c) { c.textContent = pm.mot === 'Otro' ? (t.length < CLOSE_MIN ? 'Faltan ' + (CLOSE_MIN - t.length) + ' caracteres' : '✓ Motivo completo') : ''; c.className = 'pcc' + (pm.mot === 'Otro' && t.length < CLOSE_MIN ? ' bad' : '') }
         let ok = motOk(pm.mot, pm.txt), msg = '';
-        if (pm.mode === 'c') { const sel = g.its.map((x, i) => ({ x, i, n: [...Array(g.pendI(i))].filter((_, j) => (pm.sel[x.k] || [])[j] !== false).length })), no = sel.reduce((a, z) => a + z.n, 0), si = g.left - no;
-          msg = !no ? 'Tildá al menos una unidad.' : !si ? (no > 1 ? 'No llegarán <b>' + no + ' unidades</b>' : 'No va a llegar <b>1 unidad</b>') + '. El pedido queda <b>Cerrado con faltante</b>.' : no + ' unidad' + (no > 1 ? 'es' : '') + ' se da' + (no > 1 ? 'n' : '') + ' por perdida' + (no > 1 ? 's' : '') + '. <b>' + si + ' sigue' + (si > 1 ? 'n' : '') + ' pendiente' + (si > 1 ? 's' : '') + '</b> y el pedido queda abierto hasta que llegue' + (si > 1 ? 'n' : '') + ' o lo cierres.';
-          ok = ok && no > 0; if (b) b.textContent = no && !si ? 'Cerrar pedido' : 'Confirmar' }
-        else { const ch = g.its.map((x, i) => pm.pend[x.k] != null && pm.pend[x.k] !== g.pendI(i) ? ex(x.nombre) + ': faltaban ' + g.pendI(i) + ' → ' + pm.pend[x.k] + ' (el pedido pasa de ' + x.n + ' a ' + (x.n - g.pendI(i) + pm.pend[x.k]) + ')' : '').filter(Boolean);
-          msg = ch.length ? 'Cambios: <b>' + ch.join(' · ') + '</b>' : 'Todavía no cambiaste nada.'; ok = ok && ch.length > 0 }
+        if (pm.mode === 'c') { msg = 'El pedido queda <b>Cerrado con faltante</b>: no llega' + (g.left > 1 ? 'n <b>' + g.left + ' unidades</b>.' : ' <b>1 unidad</b>.'); if (b) b.textContent = 'Cerrar pedido' }
+        else { const ch = g.its.map((x, i) => pm.pend[x.k] != null && pm.pend[x.k] !== g.pendI(i) ? ex(x.nombre) + ': ' + x.n + ' → ' + (x.n - g.pendI(i) + pm.pend[x.k]) : '').filter(Boolean).concat(Object.entries(pm.add).map(([nm, n]) => 'se agrega ' + n + ' × ' + ex(nm)));
+          const nl = g.its.reduce((a, x, i) => a + (pm.pend[x.k] ?? g.pendI(i)), 0) + Object.values(pm.add).reduce((a, b) => a + b, 0), cl = ch.length && nl === 0;
+          msg = ch.length ? 'Cambios: <b>' + ch.join(' · ') + '</b><br>' + (cl ? 'Con esto el pedido queda <b>Cerrado con faltante</b>.' : 'El pedido sigue <b>pendiente</b>: faltan ' + nl + '.') : 'Todavía no cambiaste nada.'; ok = ok && ch.length > 0; if (b) b.textContent = cl ? 'Guardar y cerrar pedido' : 'Guardar cambios'; if (b) b.classList.toggle('ndel', !!cl) }
         if (s) s.innerHTML = msg; if (b) b.disabled = !ok };
       ctl();
       const ta = box.querySelector('#pmt'); if (ta) ta.oninput = () => { pm.txt = ta.value; ctl() };
@@ -332,16 +340,19 @@
       box.addEventListener('click', e => {
         const q = e.target.closest('[data-unasoc]');
         if (q) { if (!confirm('¿Quitar esta recepción del pedido? Vuelve a quedar como pendiente.')) return; enqueue('pedido_recepciones', { recepcion_id: q.dataset.unasoc, pedido_id: '', sucursal: user.n, created_at: new Date().toISOString() }); S.links.push({ recepcion_id: q.dataset.unasoc, pedido_id: '', sucursal: user.n }); render(); return }
+        const pv = e.target.closest('[data-pview]'); if (pv) { S.pview = pv.dataset.pview || null; S.pm = null; render(); return }
         const m = e.target.closest('[data-pm]');
         if (m) { const a = m.dataset.pm;
-          if (a === 'c' || a === 'e') { S.pm = { id: o.id, mode: a, sel: {}, pend: {}, mot: null, txt: '' }; render(); return }
+          if (a === 'c' || a === 'e') { S.pm = { id: o.id, mode: a, sel: {}, pend: {}, add: {}, mot: null, txt: '' }; render(); return }
           if (a === 'x') { S.pm = null; render(); return }
-          if (a === 'ok' && pm && !m.disabled) { const act = pm.mode === 'c' ? { kind: 'baja', unidades: g.its.map((x, i) => ({ k: x.k, n: [...Array(g.pendI(i))].filter((_, j) => (pm.sel[x.k] || [])[j] !== false).length })).filter(u => u.n) } : { kind: 'edit', cambios: Object.entries(pm.pend).map(([k, v]) => ({ k: +k, pend: v })) };
+          if (a === 'ok' && pm && !m.disabled) { const act = pm.mode === 'c' ? { kind: 'baja', unidades: g.its.map((x, i) => ({ k: x.k, n: g.pendI(i) })).filter(u => u.n) } : { kind: 'edit', cambios: Object.entries(pm.pend).map(([k, v]) => ({ k: +k, pend: v })), adds: Object.entries(pm.add).map(([nombre, n]) => ({ nombre, n })) };
             act.motivo = motTxt(pm.mot, pm.txt); const row = applyAct(o, act); if (!row) return;
             enqueue('pedidos', row); S.pm = null;
-            if (row.estado === 'cerrado') { S.ords = (S.ords || []).filter(x => x.id !== o.id); setLink(null) } else S.ords = (S.ords || []).map(x => x.id === o.id ? row : x);
+            if (row.estado === 'cerrado') { S.ords = (S.ords || []).filter(x => x.id !== o.id); if (mv) S.pview = null; else setLink(null) } else S.ords = (S.ords || []).map(x => x.id === o.id ? row : x);
             render(); return } }
         const mt = e.target.closest('[data-pmot]'); if (mt && pm) { pm.mot = mt.dataset.pmot; render(); setTimeout(() => { const t = document.getElementById('pmt'); if (t && pm.mot === 'Otro') t.focus() }, 0); return }
+        const ag = e.target.closest('[data-paddgo]'); if (ag && pm) { const sl = document.getElementById('paddsel'); if (sl && sl.value) { pm.add[sl.value] = 1; render() } return }
+        const pa = e.target.closest('[data-padd]'); if (pa && pm) { const nm = pa.dataset.padd; pm.add[nm] = (pm.add[nm] || 0) + +pa.dataset.d; if (pm.add[nm] <= 0) delete pm.add[nm]; render(); return }
         const pe = e.target.closest('[data-ped]'); if (pe && pm) { const k = +pe.dataset.ped, i = g.its.findIndex(x => x.k === k); pm.pend[k] = Math.max(0, (pm.pend[k] ?? g.pendI(i)) + +pe.dataset.d); if (pm.pend[k] === g.pendI(i)) delete pm.pend[k]; render(); return }
         const b = e.target.closest('[data-asoc]'); if (!b) return; b.disabled = true;
         enqueue('pedido_recepciones', { recepcion_id: b.dataset.asoc, pedido_id: o.id, sucursal: user.n, created_at: new Date().toISOString() });
@@ -358,7 +369,8 @@
             if (it.kg) k.placeholder = 'esperado ≈ ' + nf(it.kg) + ' kg por caja' } }
       }
     }
-    box.onclick = e => { const t = e.target.closest('[data-lk],[data-unlk]'); if (!t) return;
+    box.onclick = e => { const pv = e.target.closest('[data-pview]'); if (pv && !v && !mv) { S.pview = pv.dataset.pview || null; S.pm = null; render(); return }
+      const t = e.target.closest('[data-lk],[data-unlk]'); if (!t) return; S.pview = null;
       setLink(t.dataset.unlk ? null : t.dataset.lk); render() };
   }
   // Al guardar una recepción se anota qué se guardó (sin tocar el guardado de la app).
