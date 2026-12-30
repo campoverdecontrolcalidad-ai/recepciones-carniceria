@@ -132,8 +132,8 @@ let vw=LS('vw')||(innerWidth<760?'m':'d'),user=JSON.parse(SSt.getItem('u')||'nul
 
 // v4.0: un registro puede quedar excluido del análisis de peso (remito sin peso por pieza): se marca en el historial
 const SINP='(sin proveedor)',pxOff=()=>window._pxo||(window._pxo=(()=>{try{return JSON.parse(localStorage.getItem('pxOff')||'[]')}catch(e){return[]}})()),PXL='Análisis de peso',pesoExcl=r=>{let x=false;for(const h of (Array.isArray(r.historial)?r.historial:[]))for(const c of (h.c||[]))if(c[0]===PXL)x=c[2]==='Excluido';return x};
-// v4.1: proveedores de carnicería fijos; variantes escritas a mano se unifican (los gringos, Gringos… → Los Gringos)
-const PROV=['Los Gringos','Frigorífico Vidal'],canonProv=x=>{const n=norm(String(x||''));if(!n)return x||null;if(n.includes('gringo'))return PROV[0];if(n.includes('vidal'))return PROV[1];return clean(String(x))};
+// v4.1/4.3: proveedores de carnicería fijos; variantes se unifican (los gringos, Gringos… → Los Gringos; vidal, Vi, sin proveedor → Frigorífico Vidal)
+const PROV=['Los Gringos','Frigorífico Vidal'],canonProv=x=>{const n=norm(String(x||'')).replace(/[^a-z0-9]/g,'');if(!n)return PROV[1];if(n.includes('gringo'))return PROV[0];if(n.includes('vidal')||/^(frigorifico|frig|frigo)?vi(d.*)?$/.test(n))return PROV[1];return clean(String(x))};
 function calc(r){r={...r,proveedor:canonProv(r.proveedor)};const d=r.f_faena?Math.round((new Date(r.f_recepcion)-new Date(r.f_faena))/864e5):null;
  const t=+r.temp,dif=r.peso_remito>0?(r.peso_real-r.peso_remito)/r.peso_remito*100:0;
  const px=pxOff().includes(r.proveedor||SINP);return{...r,dias:d,est:t<=7?'ok':t<=10?'dev':'nc',dif:px?null:dif,dp:!px&&Math.abs(dif)>3,px,d4:d!==null&&d>4}}
