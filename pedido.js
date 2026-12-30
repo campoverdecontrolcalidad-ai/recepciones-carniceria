@@ -240,7 +240,7 @@
       try { links = await api('pedido_recepciones?select=*' + w + '&limit=5000'); links = [...links, ...queue().filter(x => x.t === 'pedido_recepciones').map(x => x.row)] } catch (e) { }
       const qp = queue().filter(x => x.t === 'pedidos').map(x => x.row); r.forEach((o, i) => { const q = qp.find(x => x.id === o.id); if (q) r[i] = { ...q, numero: q.numero || o.numero } });
       if (links) { const recs = recMap(); r.forEach(o => { try { const g = gotOf(o, links, recs); o.rec = { tot: g.tot, got: g.got, left: g.left, lost: g.lostT, recs: [...g.G.flat(), ...g.extra].map(z => { const q = recs.get(z.id); return q ? { f: q.r.f_recepcion || '', c: q.r.created_at || '', resp: q.r.responsable || '', p: q.r.producto || '', prov: q.r.proveedor || '', kg: q.kg, t: q.r.temp ?? null, sec: q.sec } : null }).filter(Boolean), its: g.its.map((x, i) => ({ k: x.k, nombre: x.nombre, n: x.n, got: units(x, g.G[i]), lost: g.lost[i], sec: x.sec })) } } catch (e) { } }) }
-      put(k, r); post({ cvords: r, can: user.role === 'adm' ? '*' : user.n });
+      S.all = r; try { put(k, r) } catch (e) { } post({ cvords: r, can: user.role === 'adm' ? '*' : user.n });
     } catch (e) { const c = get(k); if (c) post({ cvords: c }) }
   }
   // Ventas diarias que carga el script de Google desde el mail de Tango (últimos 70 días).
@@ -265,14 +265,14 @@
     if (e.data.need === 'cfg') { if (ON) api('pedido_config?select=key,value,updated_at').then(r => { put('ped_cfg', r); post({ cvcfg: r }) }).catch(() => { const c = get('ped_cfg'); if (c) post({ cvcfg: c }) }); return }
     if (e.data.need === 'ords') { sendOrds(post); return }
     if (e.data.need === 'ventas') { sendVentas(post); return }
-    if (e.data.anul) { if (!user) return; const a = e.data.anul, L0 = get('ped_allords_' + user.n) || [], o = L0.find(x => x.id === a.id);
+    if (e.data.anul) { if (!user) return; const a = e.data.anul; try { const L0 = S.all || get('ped_allords_' + user.n) || [], o = L0.find(x => x.id === a.id);
       const bad = () => post({ cvupd: { id: a.id, ok: false, msg: 'No se pudo anular el pedido' } });
       if (!o || !ON || user.role !== 'adm' || o.estado === 'anulado' || !motOk(a.mot, a.txt)) return bad();
       const g = gotOf(o); if (g.got > 0 || g.extra.length) return post({ cvupd: { id: a.id, ok: false, msg: 'No se puede anular: tiene recepciones asociadas' } });
       const row = JSON.parse(JSON.stringify(o)); delete row.rec; const now = new Date().toISOString(), m = motTxt(a.mot, a.txt);
       row.estado = 'anulado'; row.detalle = { ...(row.detalle || {}) }; row.detalle.anulado = { motivo: m, por: user.n, fecha: now }; row.detalle.hist = [...(row.detalle.hist || []), { t: 'anul', fecha: now, por: user.n, motivo: m, txt: [] }];
-      S.ords = (S.ords || []).filter(x => x.id !== row.id); enqueue('pedidos', row).then(() => sendOrds(post)); post({ cvupd: { id: a.id, ok: true, anulado: true } }); return }
-    if (e.data.upd) { if (!user) return; const a = e.data.upd, L0 = get('ped_allords_' + user.n) || [], o = L0.find(x => x.id === a.id) || (S.ords || []).find(x => x.id === a.id);
+      S.ords = (S.ords || []).filter(x => x.id !== row.id); if (S.all) S.all = S.all.map(x => x.id === row.id ? { ...row, rec: x.rec } : x); enqueue('pedidos', row).then(() => sendOrds(post)); post({ cvupd: { id: a.id, ok: true, anulado: true } }) } catch (er) { console.log('anular', er); post({ cvupd: { id: a.id, ok: false, msg: 'No se pudo anular: ' + (er.message || er) } }) } return }
+    if (e.data.upd) { if (!user) return; const a = e.data.upd, L0 = S.all || get('ped_allords_' + user.n) || [], o = L0.find(x => x.id === a.id) || (S.ords || []).find(x => x.id === a.id);
       if (!o || !ON || !canEditOrd(o) || o.estado === 'cerrado' || o.estado === 'anulado' || !motOk(a.mot, a.txt)) { post({ cvupd: { id: a.id, ok: false } }); return }
       const row = applyAct(o, { kind: a.kind, cambios: a.cambios, adds: a.adds, unidades: a.unidades, motivo: motTxt(a.mot, a.txt) }); if (!row) { post({ cvupd: { id: a.id, ok: false } }); return }
       S.ords = (S.ords || []).map(x => x.id === row.id ? row : x);
