@@ -265,8 +265,15 @@
     if (e.data.need === 'cfg') { if (ON) api('pedido_config?select=key,value,updated_at').then(r => { put('ped_cfg', r); post({ cvcfg: r }) }).catch(() => { const c = get('ped_cfg'); if (c) post({ cvcfg: c }) }); return }
     if (e.data.need === 'ords') { sendOrds(post); return }
     if (e.data.need === 'ventas') { sendVentas(post); return }
+    if (e.data.anul) { if (!user) return; const a = e.data.anul, L0 = get('ped_allords_' + user.n) || [], o = L0.find(x => x.id === a.id);
+      const bad = () => post({ cvupd: { id: a.id, ok: false, msg: 'No se pudo anular el pedido' } });
+      if (!o || !ON || user.role !== 'adm' || o.estado === 'anulado' || !motOk(a.mot, a.txt)) return bad();
+      const g = gotOf(o); if (g.got > 0 || g.extra.length) return post({ cvupd: { id: a.id, ok: false, msg: 'No se puede anular: tiene recepciones asociadas' } });
+      const row = JSON.parse(JSON.stringify(o)); delete row.rec; const now = new Date().toISOString(), m = motTxt(a.mot, a.txt);
+      row.estado = 'anulado'; row.detalle = { ...(row.detalle || {}) }; row.detalle.anulado = { motivo: m, por: user.n, fecha: now }; row.detalle.hist = [...(row.detalle.hist || []), { t: 'anul', fecha: now, por: user.n, motivo: m, txt: [] }];
+      S.ords = (S.ords || []).filter(x => x.id !== row.id); enqueue('pedidos', row).then(() => sendOrds(post)); post({ cvupd: { id: a.id, ok: true, anulado: true } }); return }
     if (e.data.upd) { if (!user) return; const a = e.data.upd, L0 = get('ped_allords_' + user.n) || [], o = L0.find(x => x.id === a.id) || (S.ords || []).find(x => x.id === a.id);
-      if (!o || !ON || !canEditOrd(o) || o.estado === 'cerrado' || !motOk(a.mot, a.txt)) { post({ cvupd: { id: a.id, ok: false } }); return }
+      if (!o || !ON || !canEditOrd(o) || o.estado === 'cerrado' || o.estado === 'anulado' || !motOk(a.mot, a.txt)) { post({ cvupd: { id: a.id, ok: false } }); return }
       const row = applyAct(o, { kind: a.kind, cambios: a.cambios, adds: a.adds, unidades: a.unidades, motivo: motTxt(a.mot, a.txt) }); if (!row) { post({ cvupd: { id: a.id, ok: false } }); return }
       S.ords = (S.ords || []).map(x => x.id === row.id ? row : x);
       enqueue('pedidos', row).then(() => sendOrds(post)); post({ cvupd: { id: a.id, ok: true, cerrado: row.estado === 'cerrado' } }); return }
@@ -282,8 +289,8 @@
   function askPedido(sk) {
     const f = document.getElementById(sk === 'e' ? 'fE' : 'f'); if (!f || document.getElementById('pedAsk')) return;
     const pendQ = queue().filter(x => x.t === 'pedidos').map(x => x.row).filter(o => o.sucursal === user.n);
-    const closed = new Set(pendQ.filter(o => o.estado === 'cerrado').map(o => o.id));
-    const ords = [...pendQ, ...(S.ords || [])].filter((o, i, a) => !closed.has(o.id) && o.estado !== 'cerrado' && a.findIndex(x => x.id === o.id) === i);
+    const closed = new Set(pendQ.filter(o => o.estado === 'cerrado' || o.estado === 'anulado').map(o => o.id));
+    const ords = [...pendQ, ...(S.ords || [])].filter((o, i, a) => !closed.has(o.id) && o.estado !== 'cerrado' && o.estado !== 'anulado' && a.findIndex(x => x.id === o.id) === i);
     let v = link(); if (v && v !== 'none' && !ords.some(o => o.id === v)) { if (S.ords != null) setLink(null); v = null }
     const recs = recMap(), L = ords.filter(o => gotOf(o, null, recs).leftS(sk) > 0 || v === o.id);
     const mv = !v && S.pview && ords.some(o => o.id === S.pview) ? S.pview : null; if (!mv) S.pview = null;
